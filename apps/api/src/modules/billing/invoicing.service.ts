@@ -25,6 +25,7 @@ import {
   INVOICE_PREFIX,
   nextPlatformNumber,
 } from '../../lib/platform-number.js';
+import { planIdForPaidInvoice } from './paid-plan.js';
 
 /**
  * Facturation de l'éditeur : émission, encaissement, remboursement, avoir,
@@ -539,7 +540,7 @@ export async function recordInvoicePayment(
         await tx.subscription.update({
           where: { id: sub.id },
           data: {
-            planId: invoice.planId,
+            planId: await planIdForPaidInvoice(tx, invoice.planId, sub.planId),
             status: SubscriptionStatus.ACTIVE,
             currentPeriodStart: paidAt,
             currentPeriodEnd: addMonths(base, invoice.periodMonths),

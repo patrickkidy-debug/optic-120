@@ -24,6 +24,7 @@ import type { KkiapayTransaction } from '../payments/providers/kkiapay.provider.
 import { recordCommissionForPayment } from '../partners/partner.service.js';
 import { sendConversionEvent } from '../../lib/meta-capi.js';
 import { appOrigin, env } from '../../config/env.js';
+import { planIdForPaidInvoice } from './paid-plan.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -667,7 +668,7 @@ export async function settleSubscriptionPayment(
         await tx.subscription.update({
           where: { id: sub.id },
           data: {
-            planId: payment.invoice.planId,
+            planId: await planIdForPaidInvoice(tx, payment.invoice.planId, sub.planId),
             status: SubscriptionStatus.ACTIVE,
             currentPeriodStart: now,
             currentPeriodEnd: addMonths(base, payment.invoice.periodMonths),
