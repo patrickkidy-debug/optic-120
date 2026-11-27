@@ -504,7 +504,7 @@
     "sec3Text": "Each establishment has its own partitioned data.",
     "sec4": "High availability",
     "sec4Text": "Cloud architecture designed for reliable, continuous service.",
-    "priceTitle": "A plan that fits your size",
+    "priceTitle": "One plan, everything included",
     "priceSubtitle": "Simple, transparent, no hidden fees. Instant activation after payment.",
     "mostPopular": "Most popular",
     "perMonth": "/month",
@@ -527,7 +527,7 @@
     "footerCreate": "Create an account",
     "footerRights": "All rights reserved.",
     "footerExcellence": "Excellence in ophthalmology.",
-    "planStarterDesc": "All the essentials to get started, up to 2 stores.",
+    "planStarterDesc": "Every feature, unlimited stores and users.",
     "planStandardDesc": "Complete management of an optical store or clinic, up to 10 stores.",
     "planGrowthDesc": "Every feature, multi-branch and unlimited users.",
     "testi1": "OculoSaaS transformed how we work: appointments, patient records and the till all in one place.",
@@ -604,7 +604,7 @@
       "q4": "Are camera measurements reliable?",
       "a4": "The assistant shows a reliability score for each measurement. The optician checks and adjusts the markers before saving: the final decision stays with them.",
       "q5": "How many stores can I manage?",
-      "a5": "Up to 2 stores with Starter, 10 with Standard, and unlimited with Growth.",
+      "a5": "As many as you like: the single plan includes unlimited stores and users.",
       "q6": "Is my data protected?",
       "a6": "Each business has its own isolated data. Sensitive data is encrypted and backed up automatically."
     },
@@ -915,18 +915,21 @@
         "etiquettes": "Labels",
         "configuration": "Setup"
       }
-    }
+    },
+    "singlePlanBadge": "Single plan · all included"
   },
   "planFeatures": {
     "STARTER": [
-      "Up to 2 stores",
+      "Unlimited stores",
       "Unlimited users",
+      "Point of sale, sales and quotes",
+      "Stock and inventory",
+      "Customers, patients and prescriptions",
       "Insurance",
-      "Collection & payments",
-      "Roles & permissions",
-      "Reports",
-      "Stock management (inventory)",
-      "Standard support"
+      "Lens orders and OculoLab",
+      "Expenses, reports and statistics",
+      "Roles and permissions",
+      "WhatsApp support"
     ],
     "STANDARD": [
       "Up to 10 stores",
@@ -2577,7 +2580,7 @@
     },
     "ActivateSubscriptionPage": {
       "activationDeVotreAbonnement": "Activating your subscription",
-      "choisissezLOffreQuiCorrespond": "Choose the plan that fits your store",
+      "choisissezLOffreQuiCorrespond": "Activate your OculoSaaS subscription",
       "activezVotreAbonnementEnQuelques": "Activate your subscription in minutes with Mobile Money. We then set up your store together over video call.",
       "mensuel": "Monthly",
       "n3Mois": "3 months",
@@ -3911,7 +3914,26 @@
       "abonnementActive": "Subscription activated",
       "continuer": "Continue",
       "hostingFeeNote": "Online payment (Mobile Money or card): + {{fee}} hosting fee, {{total}} in total.",
-      "hostingFeeWaveFree": "No fee with Wave."
+      "hostingFeeWaveFree": "No fee with Wave.",
+      "n1Mois": "1 month",
+      "sansEngagement": "No commitment",
+      "environParMois": "≈ {{amount}} / month",
+      "monAbonnement": "My subscription",
+      "prixUniqueToutInclus": "One price, everything included",
+      "periodeEnCours": "Current period",
+      "valableJusquAu": "Valid until {{date}}",
+      "expireDepuis": "Expired since {{date}}",
+      "votreUtilisation": "Your usage",
+      "surMax": "of {{max}}",
+      "choisissezLaDuree": "Choose how long to pay for",
+      "payerMontant": "Pay {{amount}}",
+      "paiementSecuriseInfo": "Secure payment by Mobile Money or card. Your access is extended as soon as it is confirmed.",
+      "toutEstInclus": "Everything is included",
+      "toutEstInclusDesc": "One plan: every feature, with no limit on stores or users.",
+      "activerDesc": "Pay for the period of your choice: your workspace opens as soon as the payment is confirmed.",
+      "reactiverDesc": "Your period has ended. Pay for the period of your choice: you get your workspace and all your data back as soon as it is confirmed.",
+      "factureAnnulee": "Cancelled",
+      "factureRemboursee": "Refunded"
     },
     "UsersPage": {
       "utilisateurs": "Users",
@@ -4556,7 +4578,15 @@
     "suiviClient_1xx3rm9": "Customer follow-up",
     "bonjourClientNousVousContactonsConcernan_l87d0d": "Hello {client}, we are contacting you about your follow-up at {etablissement}.",
     "anniversaire_hny79v": "Birthday",
-    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Happy birthday {client}! 🎉 The whole team at {etablissement} wishes you a wonderful day. We look forward to seeing you soon."
+    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Happy birthday {client}! 🎉 The whole team at {etablissement} wishes you a wonderful day. We look forward to seeing you soon.",
+    "caisseVentesEtDevis_mjvywt": "Point of sale, sales and quotes",
+    "stockEtInventaire_ptcmqk": "Stock and inventory",
+    "clientsPatientsEtOrdonnances_nx92sb": "Customers, patients and prescriptions",
+    "commandesDeVerresEtOculolab_1fj35b": "Lens orders and OculoLab",
+    "depensesRapportsEtStatistiques_1f35l54": "Expenses, reports and statistics",
+    "rolesEtPermissions_1v9a9iz": "Roles and permissions",
+    "supportWhatsapp_1dm04wz": "WhatsApp support",
+    "toutesLesFonctionnalitesMagasinsEtUtilis_64uvdc": "Every feature, unlimited stores and users."
   },
   "reports": {
     "pageRange": "Showing {{first}}–{{last}} of {{total}} sale(s)",
@@ -4568,7 +4598,8 @@
     "reasonGrowth": "Beyond 5 stores, only the Growth plan covers an unlimited network.",
     "reasonStandardBranches": "Standard covers up to 5 stores, which matches your organisation.",
     "reasonStandardNeeds": "Your needs go beyond a single point of sale: Standard covers them all.",
-    "reasonStarter": "Starter is enough for your business: all the essentials, up to 2 stores."
+    "reasonStarter": "Starter is enough for your business: all the essentials, up to 2 stores.",
+    "reasonSingle": "One plan, everything included: unlimited stores and users."
   },
   "units": {
     "days_one": "{{count}} day",

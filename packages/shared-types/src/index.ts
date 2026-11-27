@@ -265,54 +265,20 @@ export interface PlanDef {
   sortOrder: number;
 }
 
+/**
+ * Offre unique (depuis le 2026-11-27) : 10 000 FCFA/mois, tout inclus,
+ * magasins et utilisateurs illimités. Elle remplace Starter, Standard et
+ * Growth et garde le code interne STARTER, déjà référencé par l'inscription,
+ * les règles de commission partenaires et les sessions d'activation (voir la
+ * migration 20261127100000_offre_unique_10000). Les codes STANDARD et GROWTH
+ * restent dans le type pour lire l'historique, mais ne sont plus proposés.
+ */
 export const PLAN_CATALOG: PlanDef[] = [
   {
     code: 'STARTER',
-    name: 'Starter',
-    description: "Toutes les fonctionnalités essentielles pour démarrer, jusqu'à 2 magasins et 15 utilisateurs.",
-    priceMonthly: 7500,
-    trialDays: 0,
-    maxUsers: 15,
-    maxBranches: 2,
-    maxPatients: null,
-    maxSales: null,
-    features: [
-      "Jusqu'à 2 magasins",
-      "Jusqu'à 15 utilisateurs",
-      'Assurances',
-      'Encaissement & paiements',
-      'Rôles & permissions',
-      'Rapports',
-      'Gestion des stocks (inventaire)',
-      'Support standard',
-    ],
-    sortOrder: 1,
-  },
-  {
-    code: 'STANDARD',
-    name: 'Standard',
-    description: "Gestion complète d'une optique ou clinique, jusqu'à 5 magasins et 70 utilisateurs.",
-    priceMonthly: 12000,
-    trialDays: 0,
-    maxUsers: 70,
-    maxBranches: 5,
-    maxPatients: null,
-    maxSales: null,
-    features: [
-      "Jusqu'à 5 magasins",
-      "Jusqu'à 70 utilisateurs",
-      'Tout Starter, en plus grand',
-      'Gestion des stocks, patients et ventes',
-      'Tableau de bord complet',
-      'Support prioritaire',
-    ],
-    sortOrder: 2,
-  },
-  {
-    code: 'GROWTH',
-    name: 'Growth',
-    description: 'Toutes les fonctionnalités, multi-agences et utilisateurs illimités.',
-    priceMonthly: 30000,
+    name: 'OculoSaaS',
+    description: 'Toutes les fonctionnalités, magasins et utilisateurs illimités.',
+    priceMonthly: 10000,
     trialDays: 0,
     maxUsers: null,
     maxBranches: null,
@@ -321,13 +287,16 @@ export const PLAN_CATALOG: PlanDef[] = [
     features: [
       'Magasins illimités',
       'Utilisateurs illimités',
-      'Multi-agences',
-      'Gestion financière et RH avancées',
-      'Rapports et statistiques avancés',
-      'Sauvegardes renforcées',
-      'Support premium',
+      'Caisse, ventes et devis',
+      'Stock et inventaire',
+      'Clients, patients et ordonnances',
+      'Assurances',
+      'Commandes de verres et OculoLab',
+      'Dépenses, rapports et statistiques',
+      'Rôles et permissions',
+      'Support WhatsApp',
     ],
-    sortOrder: 3,
+    sortOrder: 1,
   },
 ];
 
@@ -345,7 +314,8 @@ export const DEFAULT_PLAN_CODE = 'STARTER';
 export const PLAN_PRICES: Record<string, Partial<Record<SupportedCurrency, number>>> = {
   // EUR : conversion EXACTE du tarif XOF (parité fixe 1 € = 655,957 FCFA),
   // l'abonnement étant débité en FCFA. CHF : indicatif, le franc suisse flotte.
-  STARTER: { XOF: 7500, XAF: 7500, CVE: 1250, AOA: 12000, MZN: 800, EUR: 11.43, CHF: 10.75, RWF: 16000 },
+  STARTER: { XOF: 10000, XAF: 10000, CVE: 1650, AOA: 16500, MZN: 1050, EUR: 15.24, CHF: 14.3, RWF: 21000 },
+  // Anciennes offres (plus proposées) : gardées pour afficher l'historique.
   STANDARD: { XOF: 12000, XAF: 12000, CVE: 2000, AOA: 20000, MZN: 1250, EUR: 18.29, CHF: 17.2, RWF: 25000 },
   GROWTH: { XOF: 30000, XAF: 30000, CVE: 5100, AOA: 50000, MZN: 3100, EUR: 45.73, CHF: 43, RWF: 65000 },
 };
@@ -3706,36 +3676,14 @@ export interface PlanRecommendation {
  * besoins ne peuvent ensuite que monter d'un cran, jamais redescendre.
  */
 export function recommendPlan(
-  branches: BranchCount | null,
-  needs: ActivationNeed[],
-  structure?: StructureType | null,
+  _branches: BranchCount | null,
+  _needs: ActivationNeed[],
+  _structure?: StructureType | null,
 ): PlanRecommendation {
-  const min = BRANCH_COUNTS.find((b) => b.value === branches)?.minBranches ?? 1;
-
-  if (min > 5) {
-    return {
-      planCode: 'GROWTH',
-      reason: "Au-delà de 5 magasins, seule l'offre Growth couvre un réseau sans limite.",
-    };
-  }
-  if (min > 2) {
-    return {
-      planCode: 'STANDARD',
-      reason: "Standard couvre jusqu'à 5 magasins, ce qui correspond à votre organisation.",
-    };
-  }
-
-  // Ces besoins supposent plusieurs points de vente ou une équipe structurée.
-  const advanced = needs.some((n) => n === 'MULTI_SHOP' || n === 'EMPLOYEES' || n === 'MONITORING');
-  if (advanced || structure === 'MULTI_SHOP' || structure === 'CENTER') {
-    return {
-      planCode: 'STANDARD',
-      reason: 'Vos besoins dépassent un point de vente unique : Standard les couvre tous.',
-    };
-  }
+  // Une seule offre, tout inclus : elle convient à toutes les organisations.
   return {
     planCode: 'STARTER',
-    reason: "Starter suffit à votre activité : tout l'essentiel, jusqu'à 2 magasins.",
+    reason: 'Une seule offre, tout inclus : magasins et utilisateurs illimités.',
   };
 }
 

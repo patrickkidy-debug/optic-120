@@ -838,9 +838,11 @@ export function LandingPage() {
               </div>
             </Reveal>
 
-            <div className="grid items-stretch gap-6 md:grid-cols-3">
+            {/* Offre unique : une grande carte centrée plutôt qu'une grille de trois. */}
+            <div className={clsx('grid items-stretch gap-6', PLAN_CATALOG.length === 1 ? 'mx-auto max-w-2xl' : 'md:grid-cols-3')}>
               {PLAN_CATALOG.map((plan, i) => {
-                const highlighted = plan.code === 'STANDARD';
+                const single = PLAN_CATALOG.length === 1;
+                const highlighted = single || plan.code === 'STANDARD';
                 const months = BILLING_CYCLE_MONTHS[cycle];
                 const total = Math.round(plan.priceMonthly * months * (1 - BILLING_CYCLE_DISCOUNT[cycle]));
                 const fullPrice = plan.priceMonthly * months;
@@ -857,7 +859,7 @@ export function LandingPage() {
                     >
                       {highlighted && (
                         <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-4 py-1 text-xs font-bold uppercase tracking-widest text-white shadow-card-lg">
-                          {t('landing.mostPopular')}
+                          {single ? t('landing.singlePlanBadge') : t('landing.mostPopular')}
                         </span>
                       )}
                       <div
@@ -893,11 +895,11 @@ export function LandingPage() {
                           </p>
                         </div>
                       )}
-                      <p className="min-h-[40px] text-sm text-content-muted">
+                      <p className={clsx('text-sm text-content-muted', !single && 'min-h-[40px]')}>
                         {t(`landing.plan${plan.code.charAt(0)}${plan.code.slice(1).toLowerCase()}Desc`)}
                       </p>
                       <div className="h-px w-full bg-line" />
-                      <ul className="flex flex-1 flex-col gap-3">
+                      <ul className={clsx('flex-1 gap-3', single ? 'grid sm:grid-cols-2' : 'flex flex-col')}>
                         {(t(`planFeatures.${plan.code}`, { returnObjects: true }) as string[]).map((f) => (
                           <li
                             key={f}

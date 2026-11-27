@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { PLAN_CATALOG } from '@oculo/shared-types';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Chart as ChartJS,
@@ -1172,7 +1173,9 @@ const COMMISSION_STATUS_LABEL: Record<string, { label: string; tone: 'success' |
   CANCELLED: { label: 'Annulée', tone: 'neutral' },
   REVERSED: { label: 'Reversée', tone: 'danger' },
 };
-const PLAN_CODES = ['STARTER', 'STANDARD', 'GROWTH'] as const;
+// Offres proposées (offre unique depuis le 2026-11-27) : les commissions ne se
+// règlent que sur elles.
+const PLAN_CODES = PLAN_CATALOG.map((p) => p.code);
 const TIER_CODES = ['AMBASSADOR', 'PARTNER_PRO', 'PARTNER_EXPERT'] as const;
 
 /**
@@ -1479,7 +1482,7 @@ function PartnerRulesSection() {
         <tbody>
           {PLAN_CODES.map((plan) => (
             <tr key={plan} className="border-b last:border-0">
-              <td className="table-cell font-medium text-content">{plan}</td>
+              <td className="table-cell font-medium text-content">{PLAN_CATALOG.find((p) => p.code === plan)?.name ?? plan}</td>
               {TIER_CODES.map((tier) => {
                 const key = `${plan}-${tier}`;
                 const rule = ruleFor(plan, tier);

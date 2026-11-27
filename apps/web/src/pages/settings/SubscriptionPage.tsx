@@ -1,7 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Crown, Check, Loader2, CheckCircle2, MessageCircle, Sparkles, Tag } from 'lucide-react';
+import {
+  BadgeCheck,
+  CalendarClock,
+  Check,
+  CheckCircle2,
+  Crown,
+  FileText,
+  HeartPulse,
+  Loader2,
+  MessageCircle,
+  Receipt,
+  ShieldCheck,
+  Sparkles,
+  Store,
+  Tag,
+  Users,
+} from 'lucide-react';
+import clsx from 'clsx';
 import { TEAM_WHATSAPP_DISPLAY, transferReceiptLink } from '../../lib/whatsapp';
 import type { PaymentMethod, BillingCycle } from '@oculo/shared-types';
 import {
@@ -23,7 +40,7 @@ import { planPrice, planPriceForCycle, BILLING_CYCLE_MONTHS, BILLING_CYCLE_DISCO
 import { apiErrorMessage } from '../../lib/api';
 import { trackPixelEvent } from '../../lib/pixel';
 import { formatCurrency, formatDate, getActiveCurrency } from '../../lib/format';
-import { PageHeader, Button, Modal, Badge, PageLoader } from '../../components/ui';
+import { PageHeader, Button, Modal, Badge, PageLoader, StatCard } from '../../components/ui';
 import { PaymentMethodLogos } from '../../components/PaymentMethodLogos';
 import { tr } from '../../lib/tr';
 import { trFr } from '../../lib/sharedLabels';
@@ -41,6 +58,27 @@ const STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'dan
   CANCELLED: { get label() { return tr('ui.SubscriptionPage.annule'); }, tone: 'danger' },
 };
 
+/** Factures qu'on peut (re)payer depuis cette page. */
+const PAYABLE = new Set(['PENDING', 'PARTIALLY_PAID', 'FAILED']);
+
+/** Statut d'une facture : libellé et couleur. */
+function invoiceStatus(status: string): { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' } {
+  switch (status) {
+    case 'PAID':
+      return { label: tr('ui.SubscriptionPage.payee'), tone: 'success' };
+    case 'FAILED':
+      return { label: tr('ui.SubscriptionPage.echouee'), tone: 'danger' };
+    case 'CANCELLED':
+    case 'VOID':
+      return { label: tr('ui.SubscriptionPage.factureAnnulee'), tone: 'neutral' };
+    case 'REFUNDED':
+    case 'PARTIALLY_REFUNDED':
+      return { label: tr('ui.SubscriptionPage.factureRemboursee'), tone: 'neutral' };
+    default:
+      return { label: tr('ui.SubscriptionPage.enAttente'), tone: 'warning' };
+  }
+}
+
 /** Cycle choisi sur la landing : URL (?cycle=) d'abord, sinon mémorisé à l'inscription. */
 function readSelectedCycle(params: URLSearchParams): BillingCycle {
   const fromUrl = params.get('cycle');
@@ -49,95 +87,82 @@ function readSelectedCycle(params: URLSearchParams): BillingCycle {
   return stored === 'QUARTERLY' || stored === 'SEMIANNUAL' ? stored : 'MONTHLY';
 }
 
-function limitLabel(v: number | null): string {
-  return v == null ? tr('ui.SubscriptionPage.illimite') : String(v);
-}
+const CYCLES: BillingCycle[] = ['MONTHLY', 'QUARTERLY', 'SEMIANNUAL'];
+const CYCLE_LABEL: Record<BillingCycle, () => string> = {
+  MONTHLY: () => tr('ui.SubscriptionPage.n1Mois'),
+  QUARTERLY: () => tr('ui.SubscriptionPage.n3Mois'),
+  SEMIANNUAL: () => tr('ui.SubscriptionPage.n6Mois'),
+};
 
-function UsageBar({ label, used, max }: { label: string; used: number; max: number | null }) {
-  const pct = max == null ? 0 : Math.min(100, Math.round((used / Math.max(1, max)) * 100));
-  const danger = max != null && used >= max;
+/**
+ * Choix de la durée à payer, présenté en trois cartes : total, équivalent
+ * mensuel et économie. Remplace l'ancienne grille d'offres (offre unique).
+ */
+function DurationPicker({
+  planCode,
+  currency,
+  cycle,
+  onChange,
+}: {
+  planCode: string;
+  currency: string;
+  cycle: BillingCycle;
+  onChange: (c: BillingCycle) => void;
+}) {
   return (
-    <div>
-      <div className="mb-1 flex justify-between text-xs">
-        <span className="text-content-muted">{label}</span>
-        <span className={danger ? 'font-semibold text-danger' : 'text-content'}>
-          {used} / {limitLabel(max)}
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-3">
-        <div
-          className={`h-full rounded-full ${danger ? 'bg-danger' : 'bg-brand'}`}
-          style={{ width: max == null ? '12%' : `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-const CYCLE_OPTIONS: { value: BillingCycle; label: string }[] = [
-  { value: 'MONTHLY', get label() { return tr('ui.SubscriptionPage.mensuel'); } },
-  { value: 'QUARTERLY', get label() { return tr('ui.SubscriptionPage.n3Mois'); } },
-  { value: 'SEMIANNUAL', get label() { return tr('ui.SubscriptionPage.n6Mois'); } },
-];
-
-/** Sélecteur de cycle de facturation : mensuel, 3 mois ou 6 mois payés en une fois. */
-function CycleToggle({ cycle, onChange }: { cycle: BillingCycle; onChange: (c: BillingCycle) => void }) {
-  return (
-    <div className="inline-flex flex-wrap gap-1 rounded-xl border bg-surface p-1">
-      {CYCLE_OPTIONS.map((opt) => {
-        const discount = BILLING_CYCLE_DISCOUNT[opt.value];
-        const active = cycle === opt.value;
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" role="radiogroup" aria-label={tr('ui.SubscriptionPage.choisissezLaDuree')}>
+      {CYCLES.map((c) => {
+        const months = BILLING_CYCLE_MONTHS[c];
+        const total = planPriceForCycle(planCode, currency, c);
+        const discount = BILLING_CYCLE_DISCOUNT[c];
+        const savings = planPrice(planCode, currency) * months - total;
+        const active = cycle === c;
         return (
           <button
-            key={opt.value}
+            key={c}
             type="button"
-            onClick={() => onChange(opt.value)}
-            className={`flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
-              active ? 'bg-primary text-white' : 'text-content-muted hover:text-content'
-            }`}
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(c)}
+            className={clsx(
+              'relative flex flex-col items-start rounded-2xl border-2 p-4 text-left transition',
+              active ? 'border-primary bg-primary-soft shadow-glow' : 'border-line bg-surface hover:border-primary/50',
+            )}
           >
-            {opt.label}
-            {discount > 0 && (
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                  active ? 'bg-white/20 text-white' : 'bg-success/15 text-success'
-                }`}
-              >
-                −{Math.round(discount * 100)}%
-              </span>
+            <span className="flex w-full items-center justify-between gap-2">
+              <span className="text-sm font-bold text-content">{CYCLE_LABEL[c]()}</span>
+              {discount > 0 ? (
+                <span className="rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-extrabold text-success">
+                  −{Math.round(discount * 100)}%
+                </span>
+              ) : (
+                <span
+                  className={clsx(
+                    'grid h-5 w-5 place-items-center rounded-full border-2',
+                    active ? 'border-primary bg-primary text-white' : 'border-line',
+                  )}
+                  aria-hidden="true"
+                >
+                  {active && <Check className="h-3 w-3" />}
+                </span>
+              )}
+            </span>
+            <span className="mt-2 font-arcade text-xl leading-tight text-content">{formatCurrency(total)}</span>
+            {months > 1 ? (
+              <>
+                <span className="mt-0.5 text-xs text-content-muted">
+                  {tr('ui.SubscriptionPage.environParMois', { amount: formatCurrency(Math.round(total / months)) })}
+                </span>
+                <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-semibold text-success">
+                  <Tag className="h-3 w-3" /> {tr('ui.SubscriptionPage.economisez')} {formatCurrency(savings)}
+                </span>
+              </>
+            ) : (
+              <span className="mt-0.5 text-xs text-content-muted">{tr('ui.SubscriptionPage.sansEngagement')}</span>
             )}
           </button>
         );
       })}
-    </div>
-  );
-}
-
-/** Prix affiché pour une offre + un cycle : montant total, et détail mensuel équivalent + économie si groupé. */
-function PlanPrice({ code, currency, cycle }: { code: string; currency: string; cycle: BillingCycle }) {
-  const total = planPriceForCycle(code, currency, cycle);
-  if (cycle === 'MONTHLY') {
-    return (
-      <p className="mt-3 font-display text-2xl font-bold text-content">
-        {formatCurrency(total)}
-        <span className="text-sm font-normal text-content-muted"> / mois</span>
-      </p>
-    );
-  }
-  const monthly = planPrice(code, currency);
-  const months = BILLING_CYCLE_MONTHS[cycle];
-  const fullPrice = monthly * months;
-  const savings = fullPrice - total;
-  return (
-    <div className="mt-3">
-      <p className="font-display text-2xl font-bold text-content">
-        {formatCurrency(total)}
-        <span className="text-sm font-normal text-content-muted"> pour {months} mois</span>
-      </p>
-      <p className="mt-0.5 text-xs text-content-muted">≈ {formatCurrency(Math.round(total / months))} / mois</p>
-      <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-success">
-        <Tag className="h-3 w-3" /> {tr('ui.SubscriptionPage.economisez')} {formatCurrency(savings)}
-      </p>
     </div>
   );
 }
@@ -148,16 +173,15 @@ export function SubscriptionPage() {
   const canManage = usePermission('billing.manage');
   const setSuspended = useAuthStore((s) => s.setSuspended);
   const [payFor, setPayFor] = useState<{ kind: 'plan' | 'invoice'; id: string; label: string; amount: number; currency?: string; xof?: number; cycle: BillingCycle } | null>(null);
-  // Prolongation anticipée : l'abonnement est encore valide, mais le client
-  // veut payer d'avance. Le serveur ajoute les mois réglés à l'échéance en
-  // cours (billing.service : base = currentPeriodEnd si elle est future),
-  // donc aucun jour n'est perdu.
-  const [showRenew, setShowRenew] = useState(false);
-  const renewRef = useRef<HTMLDivElement | null>(null);
+  const payRef = useRef<HTMLDivElement | null>(null);
 
   const { data: sub, isLoading } = useQuery({ queryKey: ['subscription'], queryFn: getSubscription });
   const { data: plans } = useQuery({ queryKey: ['plans'], queryFn: getPlans });
   const { data: invoices } = useQuery({ queryKey: ['invoices'], queryFn: getInvoices });
+
+  // Offre à payer : celle de l'abonnement si elle est encore proposée, sinon
+  // l'offre unique (un abonnement resté sur une ancienne offre paie la nouvelle).
+  const payPlan: Plan | undefined = plans?.find((p) => p.code === sub?.plan.code) ?? plans?.[0];
 
   // On ne lève la garde que si l'abonnement donne RÉELLEMENT accès : statut
   // actif ET période en cours non expirée. Un statut "TRIALING" (en attente de
@@ -217,37 +241,43 @@ export function SubscriptionPage() {
   // Offre présélectionnée depuis la landing (?plan=CODE&cycle=SEMIANNUAL).
   const [params, setParams] = useSearchParams();
 
-  // Cycle de facturation choisi (toggle "Nos offres" + grille de réactivation) —
-  // initialisé depuis l'URL si le visiteur a déjà choisi "6 mois" sur la landing.
+  // Durée à payer (1, 3 ou 6 mois) — initialisée depuis l'URL si le visiteur a
+  // déjà choisi « 6 mois » sur la landing.
   const [cycle, setCycle] = useState<BillingCycle>(readSelectedCycle(params));
+
+  const openPayment = (c: BillingCycle) => {
+    if (!payPlan) return;
+    setPayFor({
+      kind: 'plan',
+      id: payPlan.id,
+      label: payPlan.name,
+      amount: planPriceForCycle(payPlan.code, currency, c),
+      xof: planPriceForCycle(payPlan.code, 'XOF', c),
+      cycle: c,
+    });
+  };
 
   // « Activer l'abonnement » (bandeau d'essai) arrive avec ?pay=1 : on ouvre
   // aussitôt le paiement de l'offre en cours, même si on est déjà sur la page.
   useEffect(() => {
-    if (params.get('pay') !== '1' || !sub || !canManage) return;
-    setPayFor({
-      kind: 'plan',
-      id: sub.plan.id,
-      label: sub.plan.name,
-      amount: planPriceForCycle(sub.plan.code, currency, cycle),
-      xof: planPriceForCycle(sub.plan.code, 'XOF', cycle),
-      cycle,
-    });
+    if (params.get('pay') !== '1' || !sub || !payPlan || !canManage) return;
+    openPayment(cycle);
     setParams({}, { replace: true });
-  }, [params, sub, canManage, currency, cycle, setParams]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params, sub, payPlan, canManage, currency, cycle, setParams]);
   const autoOpened = useRef(false);
   const [autoLaunch, setAutoLaunch] = useState(false);
   useEffect(() => {
     const code = params.get('plan');
-    if (!code || autoOpened.current || !plans) return;
-    const plan = plans.find((p) => p.code === code);
-    if (!plan) return;
+    if (!code || autoOpened.current || !plans || plans.length === 0) return;
+    // Ancien lien (?plan=GROWTH…) : on retombe sur l'offre unique.
+    const plan = plans.find((p) => p.code === code) ?? plans[0]!;
     autoOpened.current = true;
     // Cycle porté depuis la landing (?cycle=SEMIANNUAL), sinon mensuel par défaut.
     const initCycle: BillingCycle = readSelectedCycle(params);
     const amount = planPriceForCycle(plan.code, currency, initCycle);
-    // Plus d'essai gratuit : toute offre présélectionnée (Starter par défaut
-    // après l'inscription) lance directement le paiement Moneroo.
+    // Plus d'essai gratuit : l'offre présélectionnée après l'inscription lance
+    // directement le paiement.
     setAutoLaunch(true);
     subscribe(plan.id, 'WAVE', undefined, initCycle)
       .then((res) => {
@@ -288,170 +318,203 @@ export function SubscriptionPage() {
       </div>
     );
 
+  const now = Date.now();
+  const end = sub ? new Date(sub.currentPeriodEnd).getTime() : 0;
+  const start = sub ? new Date(sub.currentPeriodStart).getTime() : 0;
+  const expired = !!sub && end <= now;
+  const needsActivation = !!sub && (sub.status !== 'ACTIVE' || expired);
+  const daysLeft = sub ? Math.max(0, Math.ceil((end - now) / 86_400_000)) : 0;
+  const periodDays = Math.max(1, Math.round((end - start) / 86_400_000));
+  const remainingPct = expired ? 0 : Math.min(100, Math.max(3, Math.round((daysLeft / periodDays) * 100)));
+  const soon = !needsActivation && daysLeft <= 15;
+  const priceCode = payPlan?.code ?? sub?.plan.code ?? 'STARTER';
+  const features = payPlan?.features ?? [];
+  // Abonnement déjà payé une fois puis expiré → « Réactivez » ; jamais payé → « Activez ».
+  const reactivation = needsActivation && expired && sub?.status !== 'TRIALING';
+
+  const payTitle = needsActivation
+    ? reactivation
+      ? tr('ui.SubscriptionPage.reactivezVotreEspace')
+      : tr('ui.SubscriptionPage.activezVotreAbonnement')
+    : tr('ui.SubscriptionPage.prolongezVotreAbonnement');
+  const payText = needsActivation
+    ? reactivation
+      ? tr('ui.SubscriptionPage.reactiverDesc')
+      : tr('ui.SubscriptionPage.activerDesc')
+    : tr('ui.SubscriptionPage.vousNePerdezAucunJour', { currentPeriodEnd: sub ? formatDate(sub.currentPeriodEnd) : '' });
+
   return (
     <div>
       <PageHeader title={tr('ui.SubscriptionPage.abonnement')} subtitle={tr('ui.SubscriptionPage.votreOffreVotreConsommationEt')} />
 
       {sub && (
-        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="card bg-hero p-5 lg:col-span-1">
-            <div className="flex items-center justify-between">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand text-white">
-                <Crown className="h-5 w-5" />
-              </span>
+        <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
+          {/* Carte de l'offre : nom, statut, prix unique. */}
+          <div
+            className="card card-sticker relative overflow-hidden bg-hero p-6 lg:col-span-3"
+            style={{ ['--sticker' as string]: '#7c3aed' }}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand text-white shadow-card">
+                  <Crown className="h-6 w-6" />
+                </span>
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-content-muted">
+                    {tr('ui.SubscriptionPage.monAbonnement')}
+                  </p>
+                  <h3 className="font-arcade text-2xl leading-tight text-content">{payPlan?.name ?? sub.plan.name}</h3>
+                </div>
+              </div>
               <Badge tone={STATUS[sub.status]?.tone ?? 'neutral'}>{STATUS[sub.status]?.label ?? sub.status}</Badge>
             </div>
-            <h3 className="mt-3 font-display text-xl font-bold text-content">{tr('ui.SubscriptionPage.offre')} {sub.plan.name}</h3>
-            <p className="font-display text-2xl font-bold text-gradient">{formatCurrency(planPrice(sub.plan.code, currency))}<span className="text-sm font-normal text-content-muted"> / mois</span></p>
-            <p className="mt-2 text-xs text-content-muted">
-              {sub.status === 'TRIALING'
-                ? tr('ui.SubscriptionPage.activezVotreAbonnementPourAcceder')
-                : tr('ui.SubscriptionPage.periodeEnCoursJusquAu', { currentPeriodEnd: formatDate(sub.currentPeriodEnd) })}
+
+            <div className="mt-5 flex flex-wrap items-end gap-x-3 gap-y-1">
+              <p className="font-arcade text-4xl leading-none text-content sm:text-5xl">
+                {formatCurrency(planPrice(priceCode, currency))}
+              </p>
+              <p className="pb-1 text-sm font-medium text-content-muted">{tr('units.perMonth')}</p>
+            </div>
+            <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-primary">
+              <Sparkles className="h-3.5 w-3.5" /> {tr('ui.SubscriptionPage.prixUniqueToutInclus')}
             </p>
-            {/* Prolongation anticipée : tant que l'abonnement court encore, on
-                propose de payer d'avance plutôt que d'attendre la coupure. */}
-            {(() => {
-              const daysLeft = Math.ceil(
-                (new Date(sub.currentPeriodEnd).getTime() - Date.now()) / 86_400_000,
-              );
-              if (sub.status !== 'ACTIVE' || daysLeft <= 0 || !canManage) return null;
-              const soon = daysLeft <= 15;
-              return (
-                <div className="mt-3 border-t pt-3">
-                  <p className={`text-xs font-semibold ${soon ? 'text-warning' : 'text-content-muted'}`}>
-                    {daysLeft === 1 ? tr('ui.SubscriptionPage.dernierJour') : tr('ui.SubscriptionPage.daysleftJoursRestants', { daysLeft: daysLeft })}
-                  </p>
-                  <Button
-                    variant={soon ? undefined : 'outline'}
-                    className="mt-2 w-full"
-                    onClick={() => {
-                      setShowRenew(true);
-                      requestAnimationFrame(() =>
-                        renewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }),
-                      );
-                    }}
-                  >
-                    {tr('ui.SubscriptionPage.prolongerMonAbonnement')}
-                  </Button>
-                </div>
-              );
-            })()}
           </div>
 
-          <div className="card p-5 lg:col-span-2">
-            <h4 className="mb-3 font-display font-bold text-content">{tr('ui.SubscriptionPage.consommation')}</h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <UsageBar label={tr('ui.SubscriptionPage.utilisateurs')} used={sub.usage.users} max={sub.plan.maxUsers} />
-              <UsageBar label={tr('ui.SubscriptionPage.magasins')} used={sub.usage.branches} max={sub.plan.maxBranches} />
-              <UsageBar label="Patients" used={sub.usage.patients} max={sub.plan.maxPatients} />
-              <UsageBar label={tr('ui.SubscriptionPage.ventes')} used={sub.usage.sales} max={sub.plan.maxSales} />
+          {/* Carte de la période : échéance, jours restants, prolongation. */}
+          <div className="card flex flex-col p-6 lg:col-span-2">
+            <div className="flex items-center gap-2 text-sm font-semibold text-content-muted">
+              <CalendarClock className="h-4 w-4 text-primary" /> {tr('ui.SubscriptionPage.periodeEnCours')}
             </div>
+            <p className="mt-3 font-display text-lg font-bold text-content">
+              {sub.status === 'TRIALING' && !expired
+                ? tr('ui.SubscriptionPage.activezVotreAbonnementPourAcceder')
+                : expired
+                  ? tr('ui.SubscriptionPage.expireDepuis', { date: formatDate(sub.currentPeriodEnd) })
+                  : tr('ui.SubscriptionPage.valableJusquAu', { date: formatDate(sub.currentPeriodEnd) })}
+            </p>
+            {!expired && sub.status === 'ACTIVE' && (
+              <>
+                <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-surface-3">
+                  <div
+                    className={clsx('h-full rounded-full', soon ? 'bg-warning' : 'bg-brand')}
+                    style={{ width: `${remainingPct}%` }}
+                  />
+                </div>
+                <p className={clsx('mt-2 text-xs font-semibold', soon ? 'text-warning' : 'text-content-muted')}>
+                  {daysLeft <= 1 ? tr('ui.SubscriptionPage.dernierJour') : tr('ui.SubscriptionPage.daysleftJoursRestants', { daysLeft })}
+                </p>
+              </>
+            )}
+            {canManage && payPlan && (
+              <div className="mt-auto pt-5">
+                <Button
+                  variant={needsActivation || soon ? undefined : 'outline'}
+                  className="w-full"
+                  onClick={() => payRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+                >
+                  {needsActivation ? payTitle : tr('ui.SubscriptionPage.prolongerMonAbonnement')}
+                </Button>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Échéance atteinte : on présente TOUTES les offres pour que le client
-          règle directement celle qu'il veut, sans être poussé vers une seule. */}
-      {(() => {
-        const needsActivation =
-          !!sub && (sub.status !== 'ACTIVE' || new Date(sub.currentPeriodEnd).getTime() <= Date.now());
-        // Le bloc s'ouvre aussi à la demande, abonnement encore valide, quand
-        // le client veut prolonger avant l'échéance.
-        if (!plans || plans.length === 0 || (!needsActivation && !showRenew) || !canManage) return null;
-        const expired = new Date(sub!.currentPeriodEnd).getTime() <= Date.now();
-        const renewing = !needsActivation;
-        return (
-          <div
-            ref={renewRef}
-            className="mb-8 overflow-hidden rounded-2xl border-2 border-primary bg-gradient-to-br from-primary-soft to-surface p-6 shadow-glow"
-          >
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-xs font-bold text-white">
-              <Sparkles className="h-3.5 w-3.5" /> {tr('ui.SubscriptionPage.choisissezVotreOffre')}
-            </span>
-            <h3 className="mt-3 font-display text-2xl font-extrabold text-content">
-              {renewing ? tr('ui.SubscriptionPage.prolongezVotreAbonnement') : expired ? tr('ui.SubscriptionPage.reactivezVotreEspace') : tr('ui.SubscriptionPage.activezVotreAbonnement')}
-            </h3>
-            <p className="mt-1 max-w-2xl text-sm text-content-muted">
-              {renewing
-                ? tr('ui.SubscriptionPage.vousNePerdezAucunJour', { currentPeriodEnd: formatDate(sub!.currentPeriodEnd) })
-                : expired
-                  ? tr('ui.SubscriptionPage.votrePeriodeEstTermineeSelectionnez')
-                  : tr('ui.SubscriptionPage.selectionnezLibrementLOffreQui')}
-            </p>
+      {/* Utilisation : tout est illimité, on affiche simplement les volumes. */}
+      {sub && (
+        <div className="mb-6">
+          <h3 className="mb-3 font-display text-lg font-bold text-content">{tr('ui.SubscriptionPage.votreUtilisation')}</h3>
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <StatCard icon={Users} label={tr('ui.SubscriptionPage.utilisateurs')} value={sub.usage.users} hint={limitHint(sub.plan.maxUsers)} tone="primary" />
+            <StatCard icon={Store} label={tr('ui.SubscriptionPage.magasins')} value={sub.usage.branches} hint={limitHint(sub.plan.maxBranches)} tone="pink" />
+            <StatCard icon={HeartPulse} label="Patients" value={sub.usage.patients} hint={limitHint(sub.plan.maxPatients)} tone="accent" />
+            <StatCard icon={Receipt} label={tr('ui.SubscriptionPage.ventes')} value={sub.usage.sales} hint={limitHint(sub.plan.maxSales)} tone="success" />
+          </div>
+        </div>
+      )}
 
-            <div className="mt-4">
-              <CycleToggle cycle={cycle} onChange={setCycle} />
+      {/* Paiement : durée au choix, puis un seul bouton. */}
+      {canManage && payPlan && (
+        <div ref={payRef} className={clsx('card mb-6 p-6', needsActivation && 'border-2 border-primary shadow-glow')}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="max-w-2xl">
+              <h3 className="font-display text-xl font-bold text-content">{payTitle}</h3>
+              <p className="mt-1 text-sm text-content-muted">{payText}</p>
             </div>
+            <PaymentMethodLogos />
+          </div>
+          <p className="mb-3 mt-5 text-sm font-semibold text-content">{tr('ui.SubscriptionPage.choisissezLaDuree')}</p>
+          <DurationPicker planCode={payPlan.code} currency={currency} cycle={cycle} onChange={setCycle} />
+          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="flex items-start gap-2 text-xs text-content-muted">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+              {tr('ui.SubscriptionPage.paiementSecuriseInfo')}
+            </p>
+            <Button className="h-12 w-full px-6 text-base sm:w-auto" onClick={() => openPayment(cycle)}>
+              {tr('ui.SubscriptionPage.payerMontant', { amount: formatCurrency(planPriceForCycle(payPlan.code, currency, cycle)) })}
+            </Button>
+          </div>
+        </div>
+      )}
 
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {plans.map((p) => {
-                const isCurrent = sub?.plan.code === p.code;
-                return (
-                  <div
-                    key={p.id}
-                    className="flex flex-col rounded-xl border bg-surface p-4 transition hover:border-primary hover:shadow-card-md"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h4 className="font-display font-bold text-content">{p.name}</h4>
-                      {isCurrent && <Badge tone="info">{tr('ui.SubscriptionPage.offreActuelle')}</Badge>}
-                    </div>
-                    <PlanPrice code={p.code} currency={currency} cycle={cycle} />
-                    <ul className="mt-2 flex-1 space-y-1">
-                      {p.features.slice(0, 4).map((f) => (
-                        <li key={f} className="flex items-start gap-1.5 text-xs text-content-muted">
-                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" /> {trFr(f)}
-                        </li>
-                      ))}
-                    </ul>
-                    <Button
-                      className="mt-3 w-full"
-                      variant={isCurrent ? undefined : 'outline'}
-                      onClick={() =>
-                        setPayFor({
-                          kind: 'plan',
-                          id: p.id,
-                          label: p.name,
-                          amount: planPriceForCycle(p.code, currency, cycle),
-                          xof: planPriceForCycle(p.code, 'XOF', cycle),
-                          cycle,
-                        })
-                      }
-                    >
-                      {renewing ? tr('ui.SubscriptionPage.prolongerAvec') : tr('ui.SubscriptionPage.payer')} {p.name}
-                    </Button>
-                  </div>
-                );
-              })}
+      {/* Tout est inclus. */}
+      {features.length > 0 && (
+        <div className="card mb-6 p-6">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-success/15 text-success">
+              <BadgeCheck className="h-5 w-5" />
+            </span>
+            <div>
+              <h3 className="font-display text-lg font-bold text-content">{tr('ui.SubscriptionPage.toutEstInclus')}</h3>
+              <p className="text-sm text-content-muted">{tr('ui.SubscriptionPage.toutEstInclusDesc')}</p>
             </div>
           </div>
-        );
-      })()}
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="font-display text-lg font-bold text-content">{tr('ui.SubscriptionPage.nosOffres')}</h3>
-        <CycleToggle cycle={cycle} onChange={setCycle} />
-      </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {plans?.map((p) => (
-          <PlanCard
-            key={p.id}
-            plan={p}
-            current={sub?.plan.code === p.code}
-            canManage={canManage}
-            cycle={cycle}
-            onSubscribe={() =>
-              setPayFor({ kind: 'plan', id: p.id, label: p.name, amount: planPriceForCycle(p.code, currency, cycle), xof: planPriceForCycle(p.code, 'XOF', cycle), cycle })
-            }
-          />
-        ))}
-      </div>
+          <ul className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <li key={f} className="flex items-start gap-2.5 text-sm font-medium text-content">
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary text-white">
+                  <Check className="h-3 w-3" />
+                </span>
+                {trFr(f)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {invoices && invoices.length > 0 && (
-        <div className="card mt-6 overflow-hidden">
-          <div className="border-b px-5 py-4">
+        <div className="card overflow-hidden">
+          <div className="flex items-center gap-2 border-b px-5 py-4">
+            <FileText className="h-5 w-5 text-primary" />
             <h3 className="font-display font-bold text-content">{tr('ui.SubscriptionPage.factures')}</h3>
           </div>
-          <div className="overflow-x-auto">
+          {/* Téléphone : une ligne compacte par facture. */}
+          <ul className="divide-y sm:hidden">
+            {invoices.map((inv) => {
+              const st = invoiceStatus(inv.status);
+              return (
+                <li key={inv.id} className="flex items-center justify-between gap-3 px-5 py-4">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-content">{formatCurrency(Number(inv.amount), inv.currency)}</p>
+                    <p className="truncate text-xs text-content-muted">
+                      {inv.number} · {formatDate(inv.periodStart)} → {formatDate(inv.periodEnd)}
+                    </p>
+                  </div>
+                  {canManage && PAYABLE.has(inv.status) ? (
+                    <Button
+                      onClick={() => setPayFor({ kind: 'invoice', id: inv.id, label: inv.number, amount: Number(inv.amount), currency: inv.currency, cycle: 'MONTHLY' })}
+                      className="h-8 shrink-0 px-3 text-xs"
+                    >
+                      {tr('ui.SubscriptionPage.payer')}
+                    </Button>
+                  ) : (
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wide text-content-faint">
@@ -463,27 +526,31 @@ export function SubscriptionPage() {
                 </tr>
               </thead>
               <tbody>
-                {invoices.map((inv) => (
-                  <tr key={inv.id} className="border-b last:border-0 hover:bg-surface-2/50">
-                    <td className="table-cell font-medium text-content">{inv.number}</td>
-                    <td className="table-cell text-content-muted">
-                      {formatDate(inv.periodStart)} → {formatDate(inv.periodEnd)}
-                    </td>
-                    <td className="table-cell text-right font-semibold text-content">{formatCurrency(Number(inv.amount), inv.currency)}</td>
-                    <td className="table-cell">
-                      <Badge tone={inv.status === 'PAID' ? 'success' : inv.status === 'FAILED' ? 'danger' : 'warning'}>
-                        {inv.status === 'PAID' ? tr('ui.SubscriptionPage.payee') : inv.status === 'FAILED' ? tr('ui.SubscriptionPage.echouee') : tr('ui.SubscriptionPage.enAttente')}
-                      </Badge>
-                    </td>
-                    <td className="table-cell text-right">
-                      {inv.status !== 'PAID' && canManage && (
-                        <Button onClick={() => setPayFor({ kind: 'invoice', id: inv.id, label: inv.number, amount: Number(inv.amount), currency: inv.currency, cycle: 'MONTHLY' })} className="h-8 px-3 text-xs">
-                          {tr('ui.SubscriptionPage.payer')}
-                        </Button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {invoices.map((inv) => {
+                  const st = invoiceStatus(inv.status);
+                  return (
+                    <tr key={inv.id} className="border-b last:border-0 hover:bg-surface-2/50">
+                      <td className="table-cell font-medium text-content">{inv.number}</td>
+                      <td className="table-cell text-content-muted">
+                        {formatDate(inv.periodStart)} → {formatDate(inv.periodEnd)}
+                      </td>
+                      <td className="table-cell text-right font-semibold text-content">{formatCurrency(Number(inv.amount), inv.currency)}</td>
+                      <td className="table-cell">
+                        <Badge tone={st.tone}>{st.label}</Badge>
+                      </td>
+                      <td className="table-cell text-right">
+                        {canManage && PAYABLE.has(inv.status) && (
+                          <Button
+                            onClick={() => setPayFor({ kind: 'invoice', id: inv.id, label: inv.number, amount: Number(inv.amount), currency: inv.currency, cycle: 'MONTHLY' })}
+                            className="h-8 px-3 text-xs"
+                          >
+                            {tr('ui.SubscriptionPage.payer')}
+                          </Button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -506,73 +573,9 @@ export function SubscriptionPage() {
   );
 }
 
-function PlanCard({
-  plan,
-  current,
-  canManage,
-  cycle,
-  onSubscribe,
-}: {
-  plan: Plan;
-  current: boolean;
-  canManage: boolean;
-  cycle: BillingCycle;
-  onSubscribe: () => void;
-}) {
-  const currency = getActiveCurrency();
-  const highlight = plan.code === 'STANDARD';
-  return (
-    <div
-      className={`card relative p-5 ${
-        highlight ? 'border-2 border-primary bg-gradient-to-b from-primary-soft to-surface shadow-glow' : ''
-      }`}
-    >
-      {highlight && (
-        <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-3 py-1 text-xs font-bold text-white shadow-card">
-          {tr('ui.SubscriptionPage.lePlusPopulaire')}
-        </span>
-      )}
-      <h4 className="mt-1 font-display text-lg font-bold text-content">{plan.name}</h4>
-      {highlight && (
-        <p className="mt-0.5 inline-flex w-fit items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-bold text-accent">
-          <Sparkles className="h-3 w-3" /> {tr('ui.SubscriptionPage.recommandePourLesOpticiens')}
-        </p>
-      )}
-      <p className="mt-1 text-sm text-content-muted">{trFr(plan.description)}</p>
-      <PlanPrice code={plan.code} currency={currency} cycle={cycle} />
-      <ul className="mt-4 space-y-2">
-        {plan.features.map((f) => (
-          <li key={f} className="flex items-start gap-2 text-sm text-content">
-            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" /> {trFr(f)}
-          </li>
-        ))}
-      </ul>
-      {highlight && (
-        <p className="mt-4 rounded-xl bg-success/10 px-3 py-2 text-center text-xs font-semibold text-success">
-          {tr('ui.SubscriptionPage.plusDe90DesEtablissements')}
-        </p>
-      )}
-      <div className="mt-5">
-        {current ? (
-          canManage ? (
-            <Button variant="outline" className="w-full" onClick={onSubscribe}>
-              {tr('ui.SubscriptionPage.reconduireCetteOffre')}
-            </Button>
-          ) : (
-            <Button variant="outline" className="w-full" disabled>
-              {tr('ui.SubscriptionPage.offreActuelle')}
-            </Button>
-          )
-        ) : (
-          canManage && (
-            <Button variant={highlight ? 'accent' : 'primary'} className="w-full" onClick={onSubscribe}>
-              {highlight ? tr('ui.SubscriptionPage.passerAuPlanStandard') : tr('ui.SubscriptionPage.choisirCetteOffre')}
-            </Button>
-          )
-        )}
-      </div>
-    </div>
-  );
+/** Sous-titre d'une carte d'utilisation : « Illimité » ou « sur N ». */
+function limitHint(max: number | null): string {
+  return max == null ? tr('ui.SubscriptionPage.illimite') : tr('ui.SubscriptionPage.surMax', { max });
 }
 
 function BillingPaymentModal({

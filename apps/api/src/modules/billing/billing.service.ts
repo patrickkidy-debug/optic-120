@@ -99,10 +99,13 @@ export async function ensurePendingSubscription(
 ): Promise<void> {
   const existing = await tx.subscription.findUnique({ where: { tenantId } });
   if (existing) return;
+  // Offre demandée si elle est encore proposée, sinon l'offre active (offre
+  // unique) : un ancien lien « ?plan=GROWTH » ne rattache pas un nouveau client
+  // à une offre retirée.
   const plan =
-    (await tx.subscriptionPlan.findFirst({ where: { code: 'STANDARD', isActive: true } })) ??
-    (await tx.subscriptionPlan.findFirst({ where: { code: planCode ?? 'STARTER' } })) ??
-    (await tx.subscriptionPlan.findFirst({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }));
+    (planCode ? await tx.subscriptionPlan.findFirst({ where: { code: planCode, isActive: true } }) : null) ??
+    (await tx.subscriptionPlan.findFirst({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } })) ??
+    (await tx.subscriptionPlan.findFirst({ where: { code: 'STARTER' } }));
   if (!plan) return;
   const trialMinutes = await getTrialDurationMinutes();
   const trialEnd = new Date(Date.now() + trialMinutes * 60_000);

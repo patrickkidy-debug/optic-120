@@ -12,6 +12,7 @@ import {
 import { useAuthStore } from '../../store/auth';
 import { Logo } from '../../components/Logo';
 import { tr } from '../../lib/tr';
+import { trFr } from '../../lib/sharedLabels';
 import { displayLocale } from '../../lib/format';
 
 const CYCLES: BillingCycle[] = ['MONTHLY', 'QUARTERLY', 'SEMIANNUAL'];
@@ -40,7 +41,9 @@ export function ActivateSubscriptionPage() {
   const [cycle, setCycle] = useState<BillingCycle>(CYCLES.includes(rawCycle) ? rawCycle : 'MONTHLY');
 
   const rawPlan = (params.get('plan') ?? '').toUpperCase();
-  const suggested = PLAN_CATALOG.some((p) => p.code === rawPlan) ? rawPlan : 'STANDARD';
+  const suggested = PLAN_CATALOG.some((p) => p.code === rawPlan) ? rawPlan : PLAN_CATALOG[0]!.code;
+  // Offre unique : une grande carte centrée plutôt qu'une grille de trois.
+  const single = PLAN_CATALOG.length === 1;
 
   /** Destination du bouton : paiement direct si déjà connecté, sinon inscription puis paiement. */
   function activateHref(planCode: string): string {
@@ -101,7 +104,7 @@ export function ActivateSubscriptionPage() {
           </div>
         </div>
 
-        <div className="grid items-stretch gap-6 md:grid-cols-3">
+        <div className={clsx('grid items-stretch gap-6', single ? 'mx-auto max-w-2xl' : 'md:grid-cols-3')}>
           {PLAN_CATALOG.map((plan) => {
             const highlighted = plan.code === suggested;
             const months = BILLING_CYCLE_MONTHS[cycle];
@@ -117,7 +120,7 @@ export function ActivateSubscriptionPage() {
               >
                 {highlighted && (
                   <span className="absolute -top-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-white shadow-card">
-                    {tr('ui.ActivateSubscriptionPage.recommande')}
+                    {single ? t('landing.singlePlanBadge') : tr('ui.ActivateSubscriptionPage.recommande')}
                   </span>
                 )}
                 <div>
@@ -149,9 +152,9 @@ export function ActivateSubscriptionPage() {
                   )}
                 </div>
 
-                <p className="min-h-[40px] text-sm text-content-muted">{plan.description}</p>
+                <p className={clsx('text-sm text-content-muted', !single && 'min-h-[40px]')}>{trFr(plan.description)}</p>
 
-                <ul className="flex flex-1 flex-col gap-2.5">
+                <ul className={clsx('flex-1 gap-2.5', single ? 'grid sm:grid-cols-2' : 'flex flex-col')}>
                   {(t(`planFeatures.${plan.code}`, { returnObjects: true }) as string[]).map((f) => (
                     <li key={f} className="flex items-start gap-2.5 text-sm text-content-muted">
                       <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />

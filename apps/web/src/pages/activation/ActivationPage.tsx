@@ -40,6 +40,7 @@ import { Intro } from './Intro';
 import { InformationStep } from './InformationStep';
 import { BankTransferSent, PaymentStep } from './PaymentStep';
 import { tr } from '../../lib/tr';
+import { trFr } from '../../lib/sharedLabels';
 import { ADVISOR_CONV_KEY, linkActivation } from '../../features/advisor/api';
 
 /**
@@ -486,7 +487,7 @@ export function ActivationPage() {
                 </span>
               )}
               <h2 className="font-display text-xl font-extrabold text-content">{p.name}</h2>
-              <p className="mt-1 text-sm text-content-muted">{p.description}</p>
+              <p className="mt-1 text-sm text-content-muted">{trFr(p.description)}</p>
 
               <p className="mt-3 font-display text-2xl font-extrabold text-content">
                 {planPrice(p.code, currency).toLocaleString(displayLocale(), { minimumFractionDigits: Number.isInteger(planPrice(p.code, currency)) ? 0 : 2 })}{' '}
@@ -498,7 +499,7 @@ export function ActivationPage() {
                 {p.features.map((f) => (
                   <li key={f} className="flex items-start gap-2 text-sm text-content-muted">
                     <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-                    {f}
+                    {trFr(f)}
                   </li>
                 ))}
               </ul>
@@ -515,7 +516,8 @@ export function ActivationPage() {
         })}
       </div>
 
-      {!comparing && (
+      {/* Une seule offre : rien à comparer. */}
+      {!comparing && PLAN_CATALOG.length > 1 && (
         <button
           type="button"
           onClick={() => setComparing(true)}
@@ -557,6 +559,7 @@ const REASON_KEYS: Record<string, string> = {
   "Standard couvre jusqu'à 5 magasins, ce qui correspond à votre organisation.": 'activationUi.reasonStandardBranches',
   'Vos besoins dépassent un point de vente unique : Standard les couvre tous.': 'activationUi.reasonStandardNeeds',
   "Starter suffit à votre activité : tout l'essentiel, jusqu'à 2 magasins.": 'activationUi.reasonStarter',
+  'Une seule offre, tout inclus : magasins et utilisateurs illimités.': 'activationUi.reasonSingle',
 };
 function reasonLabel(fr: string): string {
   const key = REASON_KEYS[fr];

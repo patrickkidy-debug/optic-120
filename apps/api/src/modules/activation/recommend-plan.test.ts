@@ -9,60 +9,34 @@ import {
 
 const limitOf = (code: string) => PLAN_CATALOG.find((p) => p.code === code)?.maxBranches ?? null;
 
-describe('recommendPlan', () => {
-  it('conseille Starter à un opticien seul', () => {
-    const r = recommendPlan('ONE', ['SALES', 'STOCK'], 'INDEPENDENT');
-    expect(r.planCode).toBe('STARTER');
-    expect(r.reason).toBeTruthy();
+describe('recommendPlan (offre unique)', () => {
+  it('ne propose plus qu’une seule offre, à 10 000 FCFA/mois', () => {
+    expect(PLAN_CATALOG).toHaveLength(1);
+    expect(PLAN_CATALOG[0]!.code).toBe('STARTER');
+    expect(PLAN_CATALOG[0]!.priceMonthly).toBe(10000);
+  });
+
+  it('conseille toujours l’offre unique, avec une raison', () => {
+    const cases = [
+      recommendPlan('ONE', ['SALES', 'STOCK'], 'INDEPENDENT'),
+      recommendPlan('TEN_PLUS', ['MULTI_SHOP', 'EMPLOYEES'], 'CENTER'),
+      recommendPlan(null, []),
+    ];
+    for (const r of cases) {
+      expect(r.planCode).toBe('STARTER');
+      expect(r.reason).toBeTruthy();
+    }
   });
 
   /**
    * La règle qui compte : ne jamais conseiller une offre que le magasin
-   * dépasserait dès le premier jour. Starter plafonne à 2 magasins, Standard
-   * à 5 — une recommandation en dessous serait une promesse intenable.
+   * dépasserait dès le premier jour. L'offre unique est illimitée.
    */
   it('ne conseille jamais une offre dont la limite est déjà dépassée', () => {
-    const cases = [
-      { branches: 'ONE' as const, min: 1 },
-      { branches: 'TWO' as const, min: 2 },
-      { branches: 'THREE_FIVE' as const, min: 3 },
-      { branches: 'SIX_TEN' as const, min: 6 },
-      { branches: 'TEN_PLUS' as const, min: 11 },
-    ];
-    for (const c of cases) {
-      const { planCode } = recommendPlan(c.branches, ['SALES']);
-      const max = limitOf(planCode);
-      // null = illimité
-      if (max !== null) expect(max).toBeGreaterThanOrEqual(c.min);
+    for (const branches of ['ONE', 'TWO', 'THREE_FIVE', 'SIX_TEN', 'TEN_PLUS'] as const) {
+      const { planCode } = recommendPlan(branches, ['SALES']);
+      expect(limitOf(planCode)).toBeNull();
     }
-  });
-
-  it('passe à Growth au-delà de 5 magasins', () => {
-    expect(recommendPlan('SIX_TEN', ['SALES']).planCode).toBe('GROWTH');
-    expect(recommendPlan('TEN_PLUS', ['SALES']).planCode).toBe('GROWTH');
-  });
-
-  it('passe à Standard entre 3 et 5 magasins', () => {
-    expect(recommendPlan('THREE_FIVE', ['SALES']).planCode).toBe('STANDARD');
-  });
-
-  it('monte à Standard sur un besoin multi-boutiques, même avec un seul magasin', () => {
-    expect(recommendPlan('ONE', ['MULTI_SHOP']).planCode).toBe('STANDARD');
-    expect(recommendPlan('ONE', ['EMPLOYEES']).planCode).toBe('STANDARD');
-  });
-
-  it('monte à Standard pour un centre spécialisé', () => {
-    expect(recommendPlan('ONE', ['SALES'], 'CENTER').planCode).toBe('STANDARD');
-  });
-
-  /** Les besoins ne doivent jamais faire REDESCENDRE l'offre. */
-  it('ne redescend jamais sous le niveau imposé par la taille', () => {
-    expect(recommendPlan('SIX_TEN', ['SALES'], 'INDEPENDENT').planCode).toBe('GROWTH');
-    expect(recommendPlan('THREE_FIVE', ['STOCK'], 'INDEPENDENT').planCode).toBe('STANDARD');
-  });
-
-  it('reste prudent quand la taille est inconnue', () => {
-    expect(recommendPlan(null, ['SALES']).planCode).toBe('STARTER');
   });
 });
 

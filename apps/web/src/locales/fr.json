@@ -504,7 +504,7 @@
     "sec3Text": "Chaque établissement dispose de ses propres données cloisonnées.",
     "sec4": "Haute disponibilité",
     "sec4Text": "Architecture cloud pensée pour un service fiable et continu.",
-    "priceTitle": "Une offre adaptée à votre taille",
+    "priceTitle": "Une seule offre, tout inclus",
     "priceSubtitle": "Simple, transparent, sans frais cachés. Activation immédiate après paiement.",
     "mostPopular": "Le plus populaire",
     "perMonth": "/mois",
@@ -527,7 +527,7 @@
     "footerCreate": "Créer un compte",
     "footerRights": "Tous droits réservés.",
     "footerExcellence": "Excellence en ophtalmologie.",
-    "planStarterDesc": "Toutes les fonctionnalités essentielles pour démarrer, jusqu'à 2 magasins.",
+    "planStarterDesc": "Toutes les fonctionnalités, magasins et utilisateurs illimités.",
     "planStandardDesc": "Gestion complète d'une optique ou clinique, jusqu'à 10 magasins.",
     "planGrowthDesc": "Toutes les fonctionnalités, multi-agences et utilisateurs illimités.",
     "testi1": "OculoSaaS a transformé notre organisation : rendez-vous, dossiers patients et caisse réunis au même endroit.",
@@ -604,7 +604,7 @@
       "q4": "Les mesures à la caméra sont-elles fiables ?",
       "a4": "L'assistant affiche un score de fiabilité pour chaque mesure. L'opticien vérifie et ajuste les repères avant d'enregistrer : la décision finale reste la sienne.",
       "q5": "Combien de magasins puis-je gérer ?",
-      "a5": "Jusqu'à 2 magasins avec Starter, 10 avec Standard, et sans limite avec Growth.",
+      "a5": "Autant que vous voulez : l’offre unique inclut les magasins et les utilisateurs illimités.",
       "q6": "Mes données sont-elles protégées ?",
       "a6": "Chaque établissement a ses propres données, cloisonnées. Les données sensibles sont chiffrées et sauvegardées automatiquement."
     },
@@ -915,18 +915,21 @@
         "etiquettes": "Étiquettes",
         "configuration": "Configuration"
       }
-    }
+    },
+    "singlePlanBadge": "Offre unique · tout inclus"
   },
   "planFeatures": {
     "STARTER": [
-      "Jusqu'à 2 magasins",
+      "Magasins illimités",
       "Utilisateurs illimités",
+      "Caisse, ventes et devis",
+      "Stock et inventaire",
+      "Clients, patients et ordonnances",
       "Assurances",
-      "Encaissement & paiements",
-      "Rôles & permissions",
-      "Rapports",
-      "Gestion des stocks (inventaire)",
-      "Support standard"
+      "Commandes de verres et OculoLab",
+      "Dépenses, rapports et statistiques",
+      "Rôles et permissions",
+      "Support WhatsApp"
     ],
     "STANDARD": [
       "Jusqu'à 10 magasins",
@@ -2577,7 +2580,7 @@
     },
     "ActivateSubscriptionPage": {
       "activationDeVotreAbonnement": "Activation de votre abonnement",
-      "choisissezLOffreQuiCorrespond": "Choisissez l'offre qui correspond à votre boutique",
+      "choisissezLOffreQuiCorrespond": "Activez votre abonnement OculoSaaS",
       "activezVotreAbonnementEnQuelques": "Activez votre abonnement en quelques minutes par Mobile Money. Nous configurons ensuite votre boutique ensemble, en visioconférence.",
       "mensuel": "Mensuel",
       "n3Mois": "3 mois",
@@ -3911,7 +3914,26 @@
       "abonnementActive": "Abonnement activé",
       "continuer": "Continuer",
       "hostingFeeNote": "Paiement en ligne (Mobile Money ou carte) : + {{fee}} de frais d'hébergement, soit {{total}} au total.",
-      "hostingFeeWaveFree": "Sans frais avec Wave."
+      "hostingFeeWaveFree": "Sans frais avec Wave.",
+      "n1Mois": "1 mois",
+      "sansEngagement": "Sans engagement",
+      "environParMois": "≈ {{amount}} / mois",
+      "monAbonnement": "Mon abonnement",
+      "prixUniqueToutInclus": "Prix unique, tout inclus",
+      "periodeEnCours": "Période en cours",
+      "valableJusquAu": "Valable jusqu'au {{date}}",
+      "expireDepuis": "Expiré depuis le {{date}}",
+      "votreUtilisation": "Votre utilisation",
+      "surMax": "sur {{max}}",
+      "choisissezLaDuree": "Choisissez la durée à payer",
+      "payerMontant": "Payer {{amount}}",
+      "paiementSecuriseInfo": "Paiement sécurisé par Mobile Money ou carte. Votre accès est prolongé dès la confirmation.",
+      "toutEstInclus": "Tout est inclus",
+      "toutEstInclusDesc": "Une seule offre : toutes les fonctionnalités, sans limite de magasins ni d'utilisateurs.",
+      "activerDesc": "Réglez la durée de votre choix : votre espace s’ouvre dès la confirmation du paiement.",
+      "reactiverDesc": "Votre période est terminée. Réglez la durée de votre choix : vous retrouvez votre espace et toutes vos données dès la confirmation.",
+      "factureAnnulee": "Annulée",
+      "factureRemboursee": "Remboursée"
     },
     "UsersPage": {
       "utilisateurs": "Utilisateurs",
@@ -4556,7 +4578,15 @@
     "suiviClient_1xx3rm9": "Suivi client",
     "bonjourClientNousVousContactonsConcernan_l87d0d": "Bonjour {client}, nous vous contactons concernant votre suivi chez {etablissement}.",
     "anniversaire_hny79v": "Anniversaire",
-    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Joyeux anniversaire {client} ! 🎉 Toute l’équipe de {etablissement} vous souhaite une excellente journée. Au plaisir de vous revoir bientôt."
+    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Joyeux anniversaire {client} ! 🎉 Toute l’équipe de {etablissement} vous souhaite une excellente journée. Au plaisir de vous revoir bientôt.",
+    "caisseVentesEtDevis_mjvywt": "Caisse, ventes et devis",
+    "stockEtInventaire_ptcmqk": "Stock et inventaire",
+    "clientsPatientsEtOrdonnances_nx92sb": "Clients, patients et ordonnances",
+    "commandesDeVerresEtOculolab_1fj35b": "Commandes de verres et OculoLab",
+    "depensesRapportsEtStatistiques_1f35l54": "Dépenses, rapports et statistiques",
+    "rolesEtPermissions_1v9a9iz": "Rôles et permissions",
+    "supportWhatsapp_1dm04wz": "Support WhatsApp",
+    "toutesLesFonctionnalitesMagasinsEtUtilis_64uvdc": "Toutes les fonctionnalités, magasins et utilisateurs illimités."
   },
   "reports": {
     "pageRange": "Affichage de {{first}} à {{last}} sur {{total}} vente(s)",
@@ -4568,7 +4598,8 @@
     "reasonGrowth": "Au-delà de 5 magasins, seule l'offre Growth couvre un réseau sans limite.",
     "reasonStandardBranches": "Standard couvre jusqu'à 5 magasins, ce qui correspond à votre organisation.",
     "reasonStandardNeeds": "Vos besoins dépassent un point de vente unique : Standard les couvre tous.",
-    "reasonStarter": "Starter suffit à votre activité : tout l'essentiel, jusqu'à 2 magasins."
+    "reasonStarter": "Starter suffit à votre activité : tout l'essentiel, jusqu'à 2 magasins.",
+    "reasonSingle": "Une seule offre, tout inclus : magasins et utilisateurs illimités."
   },
   "units": {
     "days_one": "{{count}} jour",

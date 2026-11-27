@@ -504,7 +504,7 @@
     "sec3Text": "Cada estabelecimento tem os seus próprios dados separados.",
     "sec4": "Alta disponibilidade",
     "sec4Text": "Arquitetura cloud pensada para um serviço fiável e contínuo.",
-    "priceTitle": "Uma oferta à medida do seu tamanho",
+    "priceTitle": "Uma só oferta, tudo incluído",
     "priceSubtitle": "Simples, transparente, sem custos escondidos. Ativação imediata após pagamento.",
     "mostPopular": "Mais popular",
     "perMonth": "/mês",
@@ -527,7 +527,7 @@
     "footerCreate": "Criar uma conta",
     "footerRights": "Todos os direitos reservados.",
     "footerExcellence": "Excelência em oftalmologia.",
-    "planStarterDesc": "Todas as funcionalidades essenciais para começar, até 2 lojas.",
+    "planStarterDesc": "Todas as funcionalidades, lojas e utilizadores ilimitados.",
     "planStandardDesc": "Gestão completa de uma ótica ou clínica, até 10 lojas.",
     "planGrowthDesc": "Todas as funcionalidades, multiagência e utilizadores ilimitados.",
     "testi1": "O OculoSaaS transformou a nossa organização: marcações, processos clínicos e caixa num só lugar.",
@@ -604,7 +604,7 @@
       "q4": "As medidas com a câmara são fiáveis?",
       "a4": "O assistente mostra um índice de fiabilidade para cada medida. O ótico verifica e ajusta os marcadores antes de guardar: a decisão final é sua.",
       "q5": "Quantas lojas posso gerir?",
-      "a5": "Até 2 lojas com Starter, 10 com Standard e sem limite com Growth.",
+      "a5": "Quantas quiser: a oferta única inclui lojas e utilizadores ilimitados.",
       "q6": "Os meus dados estão protegidos?",
       "a6": "Cada estabelecimento tem os seus próprios dados, isolados. Os dados sensíveis são encriptados e guardados automaticamente."
     },
@@ -915,18 +915,21 @@
         "etiquettes": "Etiquetas",
         "configuration": "Configuração"
       }
-    }
+    },
+    "singlePlanBadge": "Oferta única · tudo incluído"
   },
   "planFeatures": {
     "STARTER": [
-      "Até 2 lojas",
+      "Lojas ilimitadas",
       "Utilizadores ilimitados",
+      "Caixa, vendas e orçamentos",
+      "Stock e inventário",
+      "Clientes, pacientes e receitas",
       "Seguros",
-      "Cobrança e pagamentos",
+      "Encomendas de lentes e OculoLab",
+      "Despesas, relatórios e estatísticas",
       "Funções e permissões",
-      "Relatórios",
-      "Gestão de stock (inventário)",
-      "Suporte padrão"
+      "Suporte WhatsApp"
     ],
     "STANDARD": [
       "Até 10 lojas",
@@ -2577,7 +2580,7 @@
     },
     "ActivateSubscriptionPage": {
       "activationDeVotreAbonnement": "Ativação da sua subscrição",
-      "choisissezLOffreQuiCorrespond": "Escolha o plano adequado à sua loja",
+      "choisissezLOffreQuiCorrespond": "Ative a sua subscrição OculoSaaS",
       "activezVotreAbonnementEnQuelques": "Ative a sua subscrição em poucos minutos por Mobile Money. Depois configuramos a sua loja juntos, por videochamada.",
       "mensuel": "Mensal",
       "n3Mois": "3 meses",
@@ -3911,7 +3914,26 @@
       "abonnementActive": "Subscrição ativada",
       "continuer": "Continuar",
       "hostingFeeNote": "Pagamento online (Mobile Money ou cartão): + {{fee}} de taxa de alojamento, {{total}} no total.",
-      "hostingFeeWaveFree": "Sem taxa com Wave."
+      "hostingFeeWaveFree": "Sem taxa com Wave.",
+      "n1Mois": "1 mês",
+      "sansEngagement": "Sem fidelização",
+      "environParMois": "≈ {{amount}} / mês",
+      "monAbonnement": "A minha subscrição",
+      "prixUniqueToutInclus": "Preço único, tudo incluído",
+      "periodeEnCours": "Período em curso",
+      "valableJusquAu": "Válido até {{date}}",
+      "expireDepuis": "Expirado desde {{date}}",
+      "votreUtilisation": "A sua utilização",
+      "surMax": "de {{max}}",
+      "choisissezLaDuree": "Escolha o período a pagar",
+      "payerMontant": "Pagar {{amount}}",
+      "paiementSecuriseInfo": "Pagamento seguro por Mobile Money ou cartão. O seu acesso é prolongado assim que for confirmado.",
+      "toutEstInclus": "Tudo incluído",
+      "toutEstInclusDesc": "Uma só oferta: todas as funcionalidades, sem limite de lojas nem de utilizadores.",
+      "activerDesc": "Pague o período que preferir: o seu espaço abre assim que o pagamento for confirmado.",
+      "reactiverDesc": "O seu período terminou. Pague o período que preferir: recupera o seu espaço e todos os seus dados assim que for confirmado.",
+      "factureAnnulee": "Anulada",
+      "factureRemboursee": "Reembolsada"
     },
     "UsersPage": {
       "utilisateurs": "Utilizadores",
@@ -4556,7 +4578,15 @@
     "suiviClient_1xx3rm9": "Acompanhamento do cliente",
     "bonjourClientNousVousContactonsConcernan_l87d0d": "Olá {client}, contactamo-lo a propósito do seu acompanhamento na {etablissement}.",
     "anniversaire_hny79v": "Aniversário",
-    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Feliz aniversário {client}! 🎉 Toda a equipa da {etablissement} deseja-lhe um excelente dia. Até breve!"
+    "joyeuxAnniversaireClientTouteLEquipe_1nxth9a": "Feliz aniversário {client}! 🎉 Toda a equipa da {etablissement} deseja-lhe um excelente dia. Até breve!",
+    "caisseVentesEtDevis_mjvywt": "Caixa, vendas e orçamentos",
+    "stockEtInventaire_ptcmqk": "Stock e inventário",
+    "clientsPatientsEtOrdonnances_nx92sb": "Clientes, pacientes e receitas",
+    "commandesDeVerresEtOculolab_1fj35b": "Encomendas de lentes e OculoLab",
+    "depensesRapportsEtStatistiques_1f35l54": "Despesas, relatórios e estatísticas",
+    "rolesEtPermissions_1v9a9iz": "Funções e permissões",
+    "supportWhatsapp_1dm04wz": "Suporte WhatsApp",
+    "toutesLesFonctionnalitesMagasinsEtUtilis_64uvdc": "Todas as funcionalidades, lojas e utilizadores ilimitados."
   },
   "reports": {
     "pageRange": "A mostrar {{first}} a {{last}} de {{total}} venda(s)",
@@ -4568,7 +4598,8 @@
     "reasonGrowth": "Acima de 5 lojas, só o plano Growth cobre uma rede sem limite.",
     "reasonStandardBranches": "O Standard cobre até 5 lojas, o que corresponde à sua organização.",
     "reasonStandardNeeds": "As suas necessidades vão além de um único ponto de venda: o Standard cobre todas.",
-    "reasonStarter": "O Starter chega para a sua atividade: todo o essencial, até 2 lojas."
+    "reasonStarter": "O Starter chega para a sua atividade: todo o essencial, até 2 lojas.",
+    "reasonSingle": "Uma só oferta, tudo incluído: lojas e utilizadores ilimitados."
   },
   "units": {
     "days_one": "{{count}} dia",
