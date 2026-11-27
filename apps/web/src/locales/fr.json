@@ -420,7 +420,7 @@
     "theme": "Thème",
     "themeDark": "Sombre",
     "themeLight": "Clair",
-    "themeAuto": "Automatique",
+    "themeAuto": "Auto · jour/nuit",
     "language": "Langue",
     "profile": "Profil",
     "security": "Sécurité"
@@ -6421,5 +6421,10 @@
       "lens": "Verres : {{design}}, indice {{index}}, {{treatments}}",
       "files": "Fiche PDF et fichier de forme {{number}}.oma en pièces jointes. Merci."
     }
+  },
+  "greetings": {
+    "morning": "Bonjour",
+    "afternoon": "Bon après-midi",
+    "evening": "Bonsoir"
   }
 }

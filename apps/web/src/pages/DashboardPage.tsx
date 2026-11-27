@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { greeting } from '../lib/greeting';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { type ReactNode, type CSSProperties } from 'react';
@@ -505,7 +506,7 @@ export function DashboardPage() {
   // On affiche tout de suite l'ossature de la page (titre + cartes en attente)
   // plutôt qu'un spinner plein écran : l'accès paraît instantané, les chiffres
   // se remplissent dès que getDashboard répond.
-  if (isLoading || !data) return <DashboardSkeleton welcome={`${t('dashboard.welcome')}, ${user?.firstName ?? ''}`} title={t('dashboard.title')} />;
+  if (isLoading || !data) return <DashboardSkeleton welcome={`${greeting()}, ${user?.firstName ?? ''}`} title={t('dashboard.title')} />;
 
   const salesByDay = data.revenueByDay.map((d) => d.sales ?? 0);
   const todaySalesTrendPrev = salesByDay.slice(0, -1);
@@ -533,7 +534,7 @@ export function DashboardPage() {
       <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h1 className="font-arcade text-[26px] leading-tight text-content sm:text-[32px]">
-            {t('dashboard.welcome')}, <span className="text-gradient">{user?.firstName}</span>
+            {greeting()}, <span className="text-gradient">{user?.firstName}</span>
           </h1>
           <p className="mt-1 text-sm text-content-muted">{t('dashboard.title')}</p>
           <div className="mt-3 flex flex-wrap gap-2">

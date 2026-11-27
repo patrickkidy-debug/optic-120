@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { greeting } from '../lib/greeting';
 import { useTranslation } from 'react-i18next';
 import { MessageCircle, X, Send, Loader2, CheckCircle2 } from 'lucide-react';
 import { createSupportTicket } from '../features/support/api';
@@ -78,7 +79,7 @@ export function SupportChatWidget() {
           {/* Corps */}
           <div className="flex max-h-[320px] flex-col gap-3 overflow-y-auto bg-bg-subtle px-4 py-4">
             <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface-2 px-3.5 py-2.5 text-sm text-content shadow-card">
-              {tr('ui.SupportChatWidget.bonjour')} {firstName || ''} {tr('ui.SupportChatWidget.uneQuestionOuUnSouci')}
+              {greeting()} {firstName || ''} {tr('ui.SupportChatWidget.uneQuestionOuUnSouci')}
             </div>
             {sent && (
               <div className="flex items-start gap-2 self-end rounded-2xl rounded-tr-sm bg-success/15 px-3.5 py-2.5 text-sm text-success">

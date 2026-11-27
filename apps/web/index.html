@@ -5,6 +5,22 @@
 <html lang="fr" class="dark" translate="no">
   <head>
     <meta charset="UTF-8" />
+    <!-- Thème appliqué avant le premier affichage (pas d'éclair sombre en
+         journée) : même règle que src/lib/theme.ts — choix de la session,
+         sinon clair de 7 h à 19 h et sombre la nuit. -->
+    <script>
+      (function () {
+        try {
+          var m = sessionStorage.getItem('oculo_theme_session');
+          var h = new Date().getHours();
+          var t = m === 'light' || m === 'dark' ? m : h >= 7 && h < 19 ? 'light' : 'dark';
+          var r = document.documentElement;
+          r.classList.remove('light', 'dark');
+          r.classList.add(t);
+          r.style.colorScheme = t;
+        } catch (e) {}
+      })();
+    </script>
     <meta name="google" content="notranslate" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#7c3aed" />
@@ -13,7 +29,7 @@
     <title>OculoSaaS — Logiciel de gestion pour optique & clinique en Afrique</title>
     <meta
       name="description"
-      content="OculoSaaS : le logiciel tout-en-un pour gérer votre optique ou clinique ophtalmologique — caisse, stocks, patients, paiements Mobile Money (Wave, Orange Money, Free Money) et rapports. À partir de 7 500 FCFA/mois."
+      content="OculoSaaS : le logiciel tout-en-un pour gérer votre optique ou clinique ophtalmologique — caisse, stocks, patients, paiements Mobile Money (Wave, Orange Money, Free Money) et rapports. 10 000 FCFA/mois, tout inclus."
     />
     <meta
       name="keywords"
@@ -29,7 +45,7 @@
     <meta property="og:title" content="OculoSaaS — La gestion tout-en-un de votre optique & clinique" />
     <meta
       property="og:description"
-      content="Caisse, stocks, patients, paiements Mobile Money et rapports — réunis dans une seule plateforme moderne. À partir de 7 500 FCFA/mois."
+      content="Caisse, stocks, patients, paiements Mobile Money et rapports — réunis dans une seule plateforme moderne. 10 000 FCFA/mois, tout inclus."
     />
     <meta property="og:url" content="https://oculosaas.com/" />
     <!-- Nouveau nom de fichier a chaque changement d'image : WhatsApp et Facebook
@@ -50,7 +66,7 @@
     <meta name="twitter:title" content="OculoSaaS — Gestion optique & clinique" />
     <meta
       name="twitter:description"
-      content="Le logiciel tout-en-un pour optiques et cliniques : caisse, stocks, patients, Mobile Money. À partir de 7 500 FCFA/mois."
+      content="Le logiciel tout-en-un pour optiques et cliniques : caisse, stocks, patients, Mobile Money. 10 000 FCFA/mois, tout inclus."
     />
     <meta name="twitter:image" content="https://oculosaas.com/og-image-v2.jpg" />
 
@@ -67,7 +83,7 @@
         "description": "Logiciel tout-en-un de gestion pour optiques et cliniques ophtalmologiques : caisse, stocks, patients, paiements Mobile Money et rapports.",
         "offers": {
           "@type": "Offer",
-          "price": "7500",
+          "price": "10000",
           "priceCurrency": "XOF"
         },
         "publisher": {

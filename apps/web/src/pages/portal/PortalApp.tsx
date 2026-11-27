@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { greeting } from '../../lib/greeting';
 import { Link, Navigate, NavLink, Outlet, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -352,7 +353,7 @@ export function PortalHome() {
     <>
       <section className="relative overflow-hidden rounded-[26px] border bg-surface/80 p-5 backdrop-blur sm:p-6">
         <div className="relative z-10 max-w-[70%]">
-          <p className="text-xs font-bold uppercase tracking-wider text-primary">{tr('pt.hello')}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-primary">{greeting()}</p>
           <h1 className="mt-1 font-arcade text-[22px] leading-tight text-content sm:text-[26px]">{account.name}</h1>
           <p className="mt-1 text-sm text-content-muted">{tr('pt.stores', { n: account.scopes.length })}</p>
         </div>
