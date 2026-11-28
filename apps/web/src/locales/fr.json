@@ -6435,5 +6435,29 @@
     "morning": "Bonjour",
     "afternoon": "Bon après-midi",
     "evening": "Bonsoir"
+  },
+  "push": {
+    "promptTitle": "Recevez vos ventes sur ce téléphone",
+    "promptText": "Une notification à chaque vente de votre boutique, même quand l’application est fermée.",
+    "activate": "Activer",
+    "later": "Plus tard",
+    "enabledToast": "Notifications activées : vous recevrez chaque vente sur cet appareil.",
+    "deniedToast": "Notifications non autorisées. Vous pourrez les activer plus tard dans Réglages → Mon profil.",
+    "errorToast": "Impossible d’activer les notifications pour le moment. Réessayez.",
+    "cardTitle": "Notifications de vente sur téléphone",
+    "cardDesc": "Recevez une notification à chaque vente de votre boutique, même application fermée. Réservé à l’administrateur.",
+    "statusOn": "Activées sur cet appareil",
+    "statusOff": "Désactivées sur cet appareil",
+    "devices_one": "{{count}} appareil reçoit vos ventes",
+    "devices_other": "{{count}} appareils reçoivent vos ventes",
+    "activateHere": "Activer sur cet appareil",
+    "disable": "Désactiver sur cet appareil",
+    "test": "Envoyer une notification d’essai",
+    "testSent": "Notification d’essai envoyée.",
+    "testNone": "Aucun appareil n’a reçu l’essai.",
+    "unsupported": "Ce navigateur ne reçoit pas les notifications. Sur téléphone, utilisez Chrome (Android) ou l’application installée.",
+    "iosHome": "Sur iPhone : touchez Partager puis « Sur l’écran d’accueil », ouvrez OculoSaaS depuis cette icône, puis revenez ici.",
+    "denied": "Les notifications sont bloquées pour OculoSaaS. Autorisez-les dans les réglages du navigateur ou du téléphone, puis revenez ici.",
+    "notConfigured": "Les notifications ne sont pas encore activées sur le serveur."
   }
 }

@@ -6435,5 +6435,29 @@
     "morning": "Bom dia",
     "afternoon": "Boa tarde",
     "evening": "Boa noite"
+  },
+  "push": {
+    "promptTitle": "Receba as suas vendas neste telemóvel",
+    "promptText": "Uma notificação a cada venda da sua loja, mesmo com a aplicação fechada.",
+    "activate": "Ativar",
+    "later": "Mais tarde",
+    "enabledToast": "Notificações ativadas: vai receber cada venda neste dispositivo.",
+    "deniedToast": "Notificações não autorizadas. Pode ativá-las mais tarde em Definições → O meu perfil.",
+    "errorToast": "Não foi possível ativar as notificações agora. Tente novamente.",
+    "cardTitle": "Notificações de venda no telemóvel",
+    "cardDesc": "Receba uma notificação a cada venda da sua loja, mesmo com a aplicação fechada. Reservado ao administrador.",
+    "statusOn": "Ativadas neste dispositivo",
+    "statusOff": "Desativadas neste dispositivo",
+    "devices_one": "{{count}} dispositivo recebe as suas vendas",
+    "devices_other": "{{count}} dispositivos recebem as suas vendas",
+    "activateHere": "Ativar neste dispositivo",
+    "disable": "Desativar neste dispositivo",
+    "test": "Enviar uma notificação de teste",
+    "testSent": "Notificação de teste enviada.",
+    "testNone": "Nenhum dispositivo recebeu o teste.",
+    "unsupported": "Este navegador não recebe notificações. No telemóvel, use o Chrome (Android) ou a aplicação instalada.",
+    "iosHome": "No iPhone: toque em Partilhar e depois “Adicionar ao ecrã principal”, abra o OculoSaaS por esse ícone e volte aqui.",
+    "denied": "As notificações estão bloqueadas para o OculoSaaS. Autorize-as nas definições do navegador ou do telemóvel e volte aqui.",
+    "notConfigured": "As notificações ainda não estão ativadas no servidor."
   }
 }

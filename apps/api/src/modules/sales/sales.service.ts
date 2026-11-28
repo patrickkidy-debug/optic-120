@@ -9,11 +9,13 @@ import type { TaxLine, ExtraTax } from '@oculo/shared-types';
 import type { SaleCreateInput, SaleUpdateInput, PaymentMethod } from '@oculo/shared-types';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma.js';
+import { logger } from '../../lib/logger.js';
 import { retryOnDuplicateNumber } from '../../lib/prisma-retry.js';
 import { numberSeriesPrefix, nextCounterNumber } from '../../lib/document-number.js';
 import { badRequest, notFound, conflict } from '../../lib/http-error.js';
 import { settlePayment } from '../payments/payment.service.js';
 import { assertWithinLimit } from '../billing/billing.service.js';
+import { notifySaleCreated } from '../push/push.service.js';
 import {
   createClaimForSale,
   syncClaimForSale,
@@ -128,7 +130,7 @@ export async function createSale(
   if (input.type === SaleType.SALE) {
     await assertWithinLimit(tenantId, 'sales');
   }
-  return retryOnDuplicateNumber(() => prisma.$transaction(async (tx) => {
+  const created = await retryOnDuplicateNumber(() => prisma.$transaction(async (tx) => {
     const branch = await tx.branch.findFirst({ where: { id: input.branchId, tenantId } });
     if (!branch) throw notFound('Succursale introuvable');
     if (branch.archivedAt) throw badRequest('Ce magasin est archivé : aucune nouvelle vente ne peut y être enregistrée.');
@@ -361,6 +363,14 @@ export async function createSale(
 
     return sale;
   }));
+  // Notification sur le téléphone des administrateurs : jamais bloquante,
+  // une panne d'envoi ne doit pas faire échouer la vente.
+  if (input.type === SaleType.SALE) {
+    void notifySaleCreated(tenantId, created.id).catch((err) =>
+      logger.warn({ err }, 'Notification de vente non envoyée'),
+    );
+  }
+  return created;
 }
 
 /** Fidélité : 1 point gagné par tranche de FCFA dépensés (1 point = 25 FCFA de remise). */

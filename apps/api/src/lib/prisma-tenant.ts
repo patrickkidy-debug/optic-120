@@ -146,4 +146,7 @@ export const TENANT_MODELS_EXCLUDED = new Set<string>([
   'PartnerLead',
   'PartnerCommission',
   'SyncOperation',
+  // Notifications : lues uniquement par push.service, toujours avec un userId
+  // ou un tenantId explicite (client global).
+  'PushSubscription',
 ]);

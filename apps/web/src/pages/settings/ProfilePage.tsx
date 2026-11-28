@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PushSettingsCard } from '../../components/push/PushControls';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -329,6 +330,11 @@ export function ProfilePage() {
             />
             {tr('ui.ProfilePage.afficherLeBoutonBesoinD')}
           </label>
+        </div>
+
+        {/* Notifications de vente sur téléphone (administrateur) */}
+        <div className="lg:col-span-3">
+          <PushSettingsCard />
         </div>
 
         {/* Sécurité — Mot de passe */}

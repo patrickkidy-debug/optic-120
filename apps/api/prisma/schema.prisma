@@ -247,6 +247,7 @@ model User {
   rejectedAnomalies        Anomaly[]            @relation("AnomalyRejectedBy")
   appliedAnomalies         Anomaly[]            @relation("AnomalyAppliedBy")
   cancelledAnomalies       Anomaly[]            @relation("AnomalyCancelledBy")
+  pushSubscriptions        PushSubscription[]
 
   @@unique([tenantId, email])
   @@unique([tenantId, username])
@@ -3206,4 +3207,24 @@ model RxSettings {
   /// montage est sous-traité). 0 = aucun.
   shopMountingFee      Int      @default(0)
   updatedAt            DateTime @updatedAt
+}
+
+/// Téléphone (ou navigateur) d'un utilisateur abonné aux notifications Web
+/// Push. Une ligne par appareil ; supprimée quand le service de notification
+/// répond que l'abonnement n'existe plus (404/410).
+model PushSubscription {
+  id         String    @id @default(uuid())
+  tenantId   String
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// Adresse unique fournie par le navigateur (Google, Apple, Mozilla…).
+  endpoint   String    @unique
+  p256dh     String
+  auth       String
+  userAgent  String?
+  createdAt  DateTime  @default(now())
+  lastSentAt DateTime?
+
+  @@index([tenantId])
+  @@index([userId])
 }

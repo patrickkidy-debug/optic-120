@@ -1,7 +1,7 @@
 /* Service worker OculoSaaS — rend l'app installable (PWA) et utilisable hors-ligne.
  * Stratégie sûre : navigation = network-first (jamais de HTML périmé),
  * assets hashés = cache-first. L'API (cross-origin) n'est jamais interceptée. */
-const CACHE = 'oculosaas-v4';
+const CACHE = 'oculosaas-v5';
 
 /**
  * Installation : met en cache TOUTE l'application (liste produite au build,
@@ -89,6 +89,45 @@ self.addEventListener('fetch', (event) => {
       } catch {
         return cached || Response.error();
       }
+    })(),
+  );
+});
+
+/* ---------- Notifications sur téléphone (Web Push) ----------
+ * Le serveur envoie { title, body, url, tag } (voir api/modules/push). La
+ * notification s'affiche même application fermée ; un appui ouvre la page. */
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'OculoSaaS', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag,
+      data: { url: data.url || '/dashboard' },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL((event.notification.data && event.notification.data.url) || '/dashboard', self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const w of wins) {
+        if (new URL(w.url).origin === self.location.origin) {
+          await w.focus();
+          if ('navigate' in w) await w.navigate(target).catch(() => undefined);
+          return;
+        }
+      }
+      await self.clients.openWindow(target);
     })(),
   );
 });

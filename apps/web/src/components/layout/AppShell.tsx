@@ -1,4 +1,5 @@
 import { Suspense, useEffect } from 'react';
+import { PushPrompt } from '../push/PushControls';
 import { Outlet, useLocation } from 'react-router-dom';
 import clsx from 'clsx';
 import { Sidebar } from './Sidebar';
@@ -146,6 +147,7 @@ export function AppShell() {
 
       {showSupportChat && <SupportChatWidget />}
       {showAnnouncementPopup && <AnnouncementPopup />}
+      <PushPrompt />
     </div>
   );
 }

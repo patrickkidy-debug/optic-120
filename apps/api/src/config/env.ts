@@ -74,6 +74,15 @@ const envSchema = z.object({
    */
   CHARIOW_PRODUCTS: z.string().optional().default('{}'),
 
+  // Notifications sur téléphone (Web Push) : une vente envoie une
+  // notification aux administrateurs de la boutique. Paire de clés « VAPID »
+  // générée une fois (npx web-push generate-vapid-keys), jamais dans le code.
+  // Sans ces clés, la fonction est simplement désactivée.
+  VAPID_PUBLIC_KEY: z.string().optional().default(''),
+  VAPID_PRIVATE_KEY: z.string().optional().default(''),
+  /** Contact exigé par les services de notification : une URL ou un mailto. */
+  VAPID_SUBJECT: z.string().optional().default('https://oculosaas.com'),
+
   // Encaissement MANUEL des abonnements : numéro Mobile Money de l'éditeur sur
   // lequel le client règle directement, puis le fondateur confirme depuis la
   // console. Permet de vendre même sans passerelle configurée.

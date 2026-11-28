@@ -6435,5 +6435,29 @@
     "morning": "Good morning",
     "afternoon": "Good afternoon",
     "evening": "Good evening"
+  },
+  "push": {
+    "promptTitle": "Get your sales on this phone",
+    "promptText": "A notification for every sale in your store, even when the app is closed.",
+    "activate": "Turn on",
+    "later": "Later",
+    "enabledToast": "Notifications on: you will get every sale on this device.",
+    "deniedToast": "Notifications not allowed. You can turn them on later in Settings → My profile.",
+    "errorToast": "Notifications could not be turned on right now. Please try again.",
+    "cardTitle": "Sale notifications on your phone",
+    "cardDesc": "Get a notification for every sale in your store, even when the app is closed. Administrator only.",
+    "statusOn": "On for this device",
+    "statusOff": "Off for this device",
+    "devices_one": "{{count}} device gets your sales",
+    "devices_other": "{{count}} devices get your sales",
+    "activateHere": "Turn on for this device",
+    "disable": "Turn off for this device",
+    "test": "Send a test notification",
+    "testSent": "Test notification sent.",
+    "testNone": "No device received the test.",
+    "unsupported": "This browser cannot receive notifications. On a phone, use Chrome (Android) or the installed app.",
+    "iosHome": "On iPhone: tap Share then “Add to Home Screen”, open OculoSaaS from that icon, then come back here.",
+    "denied": "Notifications are blocked for OculoSaaS. Allow them in your browser or phone settings, then come back here.",
+    "notConfigured": "Notifications are not yet turned on on the server."
   }
 }
