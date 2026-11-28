@@ -205,7 +205,16 @@
       "chipS1": "New frame",
       "chipS2": "Try-on",
       "chipS3": "4 styles"
-    }
+    },
+    "lockTipTitle": "Did you know?",
+    "lockTips": [
+      "At the point of sale, type “lens” to find all your lenses, even those filed in another category.",
+      "Scan a barcode at the point of sale: the product goes straight into the cart.",
+      "Ctrl + K opens search: a customer, a product or a sale in a few letters.",
+      "Pay for 6 months of subscription at once and save 10%.",
+      "The theme switches to light during the day and dark at night, on its own.",
+      "This screen locks after 10 minutes of inactivity to protect your data."
+    ]
   },
   "dashboard": {
     "title": "Dashboard",

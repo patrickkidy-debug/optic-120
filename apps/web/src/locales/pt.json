@@ -205,7 +205,16 @@
       "chipS1": "Nova armação",
       "chipS2": "Prova",
       "chipS3": "4 estilos"
-    }
+    },
+    "lockTipTitle": "Sabia que…?",
+    "lockTips": [
+      "Na caixa, escreva “lente” para encontrar todas as suas lentes, mesmo as guardadas noutra categoria.",
+      "Leia um código de barras na caixa: o produto entra logo no carrinho.",
+      "Ctrl + K abre a pesquisa: um cliente, um produto ou uma venda em poucas letras.",
+      "Pague 6 meses de subscrição de uma vez e poupe 10%.",
+      "O tema passa a claro de dia e a escuro à noite, sozinho.",
+      "Este ecrã bloqueia após 10 minutos sem atividade para proteger os seus dados."
+    ]
   },
   "dashboard": {
     "title": "Painel",

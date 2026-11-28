@@ -205,7 +205,16 @@
       "chipS1": "Nouvelle monture",
       "chipS2": "Essayage",
       "chipS3": "4 styles"
-    }
+    },
+    "lockTipTitle": "Le saviez-vous ?",
+    "lockTips": [
+      "Dans la caisse, tapez « verre » pour retrouver tous vos verres, même rangés dans une autre catégorie.",
+      "Scannez un code-barres dans la caisse : le produit s’ajoute au panier d’un coup.",
+      "Ctrl + K ouvre la recherche : un client, un produit ou une vente en quelques lettres.",
+      "Payez 6 mois d’abonnement d’un coup et économisez 10 %.",
+      "Le thème passe en clair le jour et en sombre la nuit, tout seul.",
+      "Cet écran se verrouille après 10 minutes sans activité pour protéger vos données."
+    ]
   },
   "dashboard": {
     "title": "Tableau de bord",
