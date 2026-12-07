@@ -40,6 +40,7 @@ import {
   type Expense,
 } from '../../features/management/api';
 import { listBranches } from '../../features/optique/api';
+import { getCurrentRegister, getRegisterSummary } from '../../features/cashregister/api';
 import { useUIStore } from '../../store/ui';
 import { usePermission } from '../../store/auth';
 import { apiErrorMessage } from '../../lib/api';
@@ -156,7 +157,8 @@ export function CashFlowPage() {
   const canCancel = usePermission('finance.expenses.delete');
 
   const [tab, setTab] = useState<Tab>('journal');
-  const [transferOpen, setTransferOpen] = useState(false);
+  // Type de mouvement présélectionné à l'ouverture du formulaire (null = fermé).
+  const [transferKind, setTransferKind] = useState<Kind | null>(null);
   const [expenseOpen, setExpenseOpen] = useState(false);
   const [accountForm, setAccountForm] = useState<BankAccount | 'new' | null>(null);
   const [statementFor, setStatementFor] = useState<BankAccount | null>(null);
@@ -287,8 +289,13 @@ export function CashFlowPage() {
               <Button variant="outline" onClick={() => setExpenseOpen(true)}>
                 <Plus className="h-4 w-4" /> {L('depense')}
               </Button>
-              <Button onClick={() => setTransferOpen(true)}>
+              <Button variant="outline" onClick={() => setTransferKind('CASH_IN')}>
                 <Plus className="h-4 w-4" /> {L('mouvement')}
+              </Button>
+              {/* Action la plus courante : sortir les espèces de la caisse et
+                  les déposer sur le compte bancaire (ou mobile money). */}
+              <Button onClick={() => setTransferKind('CASH_TO_BANK')}>
+                <Landmark className="h-4 w-4" /> {L('verserEnBanque')}
               </Button>
             </div>
           )
@@ -515,7 +522,14 @@ export function CashFlowPage() {
           </div>
         ))}
 
-      {transferOpen && <TransferModal accounts={activeAccounts} onClose={() => setTransferOpen(false)} defaultBranchId={branchId} />}
+      {transferKind && (
+        <TransferModal
+          accounts={activeAccounts}
+          initialKind={transferKind}
+          onClose={() => setTransferKind(null)}
+          defaultBranchId={branchId}
+        />
+      )}
       {expenseOpen && <ExpenseModal accounts={activeAccounts} onClose={() => setExpenseOpen(false)} defaultBranchId={branchId} />}
       {accountForm && <AccountModal account={accountForm === 'new' ? undefined : accountForm} onClose={() => setAccountForm(null)} />}
       {statementFor && <StatementModal account={statementFor} onClose={() => setStatementFor(null)} />}
@@ -733,19 +747,34 @@ function NoAccountHint() {
   return <p className="rounded-lg bg-warning/10 px-3 py-2 text-sm text-content">{L('ajoutezUnCompteDabord')}</p>;
 }
 
-function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankAccount[]; onClose: () => void; defaultBranchId?: string | null }) {
+/** Libellé et moyen proposés d'office pour un versement de la caisse vers la banque. */
+const depositDefaults = () => ({ label: L('versementEnBanque'), method: 'DEPOT' });
+
+function TransferModal({
+  accounts,
+  onClose,
+  defaultBranchId,
+  initialKind = 'CASH_TO_BANK',
+}: {
+  accounts: BankAccount[];
+  onClose: () => void;
+  defaultBranchId?: string | null;
+  initialKind?: Kind;
+}) {
   const qc = useQueryClient();
   const [error, setError] = useState('');
   const [links, setLinks] = useState<FinanceLink[]>([]);
+  // Versement en banque : le compte proposé d'abord est un compte bancaire.
+  const firstBank = accounts.find((a) => a.type === 'BANK') ?? accounts[0];
   const [f, setF] = useState({
-    kind: 'CASH_TO_BANK' as Kind,
-    label: '',
+    kind: initialKind,
+    label: initialKind === 'CASH_TO_BANK' ? depositDefaults().label : '',
     amount: '',
     date: new Date().toISOString().slice(0, 10),
     branchId: defaultBranchId || '',
-    bankAccountId: accounts[0]?.id ?? '',
+    bankAccountId: (initialKind === 'CASH_TO_BANK' ? firstBank?.id : accounts[0]?.id) ?? '',
     toAccountId: accounts[1]?.id ?? '',
-    method: '',
+    method: initialKind === 'CASH_TO_BANK' ? depositDefaults().method : '',
     reference: '',
     counterparty: '',
     handledBy: '',
@@ -755,11 +784,53 @@ function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankA
   const kind = KINDS.find((k) => k.value === f.kind)!;
   const needsAccount = kind.account !== 0 || f.kind === 'ACCOUNT_TRANSFER';
 
+  // Changer de type : un versement en banque se préremplit (libellé, dépôt,
+  // compte bancaire) tant que l'utilisateur n'a rien saisi lui-même.
+  const chooseKind = (k: Kind) =>
+    setF((s) => {
+      const auto = !s.label.trim() || s.label === depositDefaults().label;
+      if (k === 'CASH_TO_BANK') {
+        return {
+          ...s,
+          kind: k,
+          label: auto ? depositDefaults().label : s.label,
+          method: s.method || depositDefaults().method,
+          bankAccountId: s.bankAccountId || firstBank?.id || '',
+        };
+      }
+      return { ...s, kind: k, label: auto ? '' : s.label, method: s.method === 'DEPOT' ? '' : s.method };
+    });
+
+  // La caisse du magasin : espèces présentes dans le tiroir (session ouverte).
+  // Lecture seule ; un rôle sans accès à la caisse ne voit simplement rien.
+  const touchesCash = kind.cash !== 0;
+  const cashBranchId = f.branchId || defaultBranchId || '';
+  const { data: register, isLoading: loadingRegister } = useQuery({
+    queryKey: ['cash-current', cashBranchId],
+    queryFn: () => getCurrentRegister(cashBranchId),
+    enabled: touchesCash && Boolean(cashBranchId),
+    retry: false,
+  });
+  const { data: registerSummary } = useQuery({
+    queryKey: ['cash-summary', register?.id],
+    queryFn: () => getRegisterSummary(register!.id),
+    enabled: touchesCash && Boolean(register?.id),
+    retry: false,
+  });
+  const cashAvailable = register && registerSummary ? Math.max(0, registerSummary.expectedCash) : null;
+  const takesCash = kind.cash === -1;
+  const tooMuch = takesCash && cashAvailable !== null && Number(f.amount) > cashAvailable;
+  const destination = accounts.find((a) => a.id === f.bankAccountId);
+
   const mut = useMutation({
     mutationFn: () => {
       const amount = Number(f.amount);
       if (!f.label.trim()) throw new Error(L('libelleRequis'));
       if (!(amount > 0)) throw new Error(L('montantRequis'));
+      // On ne sort pas de la caisse plus d'espèces qu'elle n'en contient.
+      if (takesCash && cashAvailable !== null && amount > cashAvailable) {
+        throw new Error(L('montantSuperieurCaisse', { amount: formatCurrency(cashAvailable) }));
+      }
       if (needsAccount && !f.bankAccountId) throw new Error(L('compteRequis'));
       if (f.kind === 'ACCOUNT_TRANSFER' && (!f.toAccountId || f.toAccountId === f.bankAccountId)) throw new Error(L('compteDestRequis'));
       const input: CashTransferCreateInput = {
@@ -794,7 +865,7 @@ function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankA
             <button
               key={k.value}
               type="button"
-              onClick={() => set('kind')(k.value)}
+              onClick={() => chooseKind(k.value)}
               className={`rounded-xl border p-2.5 text-left transition ${f.kind === k.value ? 'border-primary bg-primary/10' : 'hover:border-primary/50'}`}
             >
               <span className="flex items-center gap-1.5 text-sm font-semibold text-content">
@@ -804,6 +875,48 @@ function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankA
             </button>
           ))}
         </div>
+
+        {/* La caisse, source (ou destination) des espèces. */}
+        {touchesCash && (
+          <div className="rounded-2xl border bg-surface-2/60 p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary-soft text-primary">
+                <Wallet className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold uppercase tracking-wider text-content-muted">
+                  {takesCash ? L('depuisLaCaisse') : L('versLaCaisse')}
+                </p>
+                <p className="font-display text-lg font-bold text-content">
+                  {loadingRegister
+                    ? '…'
+                    : cashAvailable !== null
+                      ? L('especesEnCaisse', { amount: formatCurrency(cashAvailable) })
+                      : register === null
+                        ? L('aucuneCaisseOuverte')
+                        : L('caisseDuMagasin')}
+                </p>
+              </div>
+              {f.kind === 'CASH_TO_BANK' && destination && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-primary-soft px-3 py-1.5 text-sm font-semibold text-primary">
+                  <ArrowRightLeft className="h-4 w-4" />
+                  <AccountIcon account={destination} />
+                  <span className="max-w-[12rem] truncate">{destination.bankName || destination.accountName}</span>
+                </span>
+              )}
+            </div>
+            {takesCash && cashAvailable !== null && cashAvailable > 0 && (
+              <button
+                type="button"
+                onClick={() => set('amount')(String(Math.round(cashAvailable)))}
+                className="mt-3 text-sm font-semibold text-primary hover:underline"
+              >
+                {L('toutVerser', { amount: formatCurrency(cashAvailable) })}
+              </button>
+            )}
+            {register === null && takesCash && <p className="mt-2 text-xs text-content-muted">{L('aucuneCaisseOuverteAide')}</p>}
+          </div>
+        )}
 
         {needsAccount &&
           (accounts.length === 0 ? (
@@ -818,7 +931,7 @@ function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankA
               </Field>
             </div>
           ) : (
-            <Field label={L('compte')}>
+            <Field label={f.kind === 'CASH_TO_BANK' ? L('versLeCompte') : L('compte')}>
               <AccountSelect accounts={accounts} value={f.bankAccountId} onChange={set('bankAccountId')} />
             </Field>
           ))}
@@ -861,6 +974,11 @@ function TransferModal({ accounts, onClose, defaultBranchId }: { accounts: BankA
         </div>
         <LinksEditor value={links} onChange={setLinks} />
         {kind.cash === 0 && <p className="text-xs text-content-muted">{L('sansEffetCaisse')}</p>}
+        {tooMuch && cashAvailable !== null && (
+          <p className="rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+            {L('montantSuperieurCaisse', { amount: formatCurrency(cashAvailable) })}
+          </p>
+        )}
         {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2 border-t pt-3">
           <Button type="button" variant="ghost" onClick={onClose}>{L('annuler')}</Button>
