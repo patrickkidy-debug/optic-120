@@ -271,7 +271,14 @@ export function PosPage() {
         });
       }
     },
-    onError: (e) => alert(apiErrorMessage(e)),
+    onError: (e) => {
+      // Magasin inconnu du serveur (liste de magasins périmée) : on recharge la
+      // liste, le sélecteur reprend alors automatiquement un magasin valide.
+      if ((e as { response?: { status?: number } })?.response?.status === 404) {
+        void qc.invalidateQueries({ queryKey: ['branches'] });
+      }
+      alert(apiErrorMessage(e));
+    },
   });
 
   if (!branchId) return <PageLoader />;

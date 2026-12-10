@@ -14,6 +14,9 @@ import { refreshSession } from './lib/api';
 import { trackPixelPageView } from './lib/pixel';
 import { captureReferralFromUrl } from './lib/partnerReferral';
 import { startOffline } from './lib/offline';
+import { createAccountSwitchHandler } from './lib/accountSwitch';
+import { usePosStore } from './store/pos';
+import { rememberedBranch } from './features/branches/context';
 import { applyDisplayPrefs } from './lib/displayPrefs';
 
 applyTheme(getStoredTheme());
@@ -47,6 +50,15 @@ function Root() {
   useEffect(() => {
     const unwatch = watchSystemTheme(() => useUIStore.getState().theme);
     startOffline();
+    // Changement de compte sans rechargement : rien de l'ancien compte
+    // (magasin actif, cache, panier) ne doit rester.
+    const onUser = createAccountSwitchHandler(useAuthStore.getState().user, {
+      clearCache: () => queryClient.clear(),
+      clearCart: () => usePosStore.getState().clear(),
+      setActiveBranch: (id) => useUIStore.getState().setActiveBranch(id),
+      rememberedBranch,
+    });
+    const unsubAccount = useAuthStore.subscribe((s) => onUser(s.user));
     void refreshSession().then((token) => {
       // Pas de jeton mais une session hors ligne ouverte : on la garde.
       if (!token && useAuthStore.getState().status !== 'authenticated') {
@@ -56,7 +68,10 @@ function Root() {
     // OculoPartners : capture un lien de parrainage (?ref=CODE) présent dans
     // l'URL d'atterrissage, quelle que soit la page. Fire-and-forget.
     void captureReferralFromUrl();
-    return unwatch;
+    return () => {
+      unwatch();
+      unsubAccount();
+    };
   }, []);
 
   // On rend l'app immédiatement : les pages publiques (accueil, connexion,
