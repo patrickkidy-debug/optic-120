@@ -118,15 +118,30 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
     if (!tenant) throw badRequest('Établissement introuvable.');
     const norm = (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
     if (!confirmName || norm(confirmName) !== norm(tenant.name)) throw badRequest("Le nom saisi ne correspond pas au nom de l'établissement.");
-    await prisma.$transaction(async (tx) => {
-      // Mêmes étapes que scripts/purge-unpaid-tenants.cjs : ces enfants sont en
-      // RESTRICT vers les magasins, produits et comptes, donc effacés d'abord.
-      await tx.anomaly.deleteMany({ where: { tenantId: tenant.id } });
-      await tx.sale.deleteMany({ where: { tenantId: tenant.id } });
-      await tx.stockTransfer.deleteMany({ where: { tenantId: tenant.id } });
-      await tx.cashRegister.deleteMany({ where: { tenantId: tenant.id } });
-      await tx.tenant.delete({ where: { id: tenant.id } });
-    }, { timeout: 120_000, maxWait: 10_000 });
+    try {
+      await prisma.$transaction(async (tx) => {
+        // Toutes les clés en RESTRICT sont levées dans l'ordre, enfants d'abord :
+        // ventes (→ magasin, caissier, produits), anomalies (→ compte),
+        // transferts et caisses (→ magasin), puis comptes (→ rôle) et rôles.
+        // On ne dépend ainsi plus de l'ordre interne des cascades de Postgres,
+        // qui peut différer d'une base à l'autre.
+        await tx.anomaly.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.sale.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.stockTransfer.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.cashRegister.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.user.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.role.deleteMany({ where: { tenantId: tenant.id } });
+        await tx.tenant.delete({ where: { id: tenant.id } });
+      }, { timeout: 300_000, maxWait: 20_000 });
+    } catch (err) {
+      // Rien n'est effacé (transaction annulée) : on dit pourquoi, sans masquer.
+      const e = err as { code?: string; meta?: Record<string, unknown>; message?: string };
+      req.log.error({ err, tenantId: tenant.id, code: e.code, meta: e.meta }, 'Suppression d\'établissement échouée');
+      const where = e.meta ? ` ${JSON.stringify(e.meta).slice(0, 200)}` : '';
+      return reply.status(500).send({
+        error: { code: 'DELETE_FAILED', message: `Suppression annulée, rien n'a été effacé. Cause : ${e.code ?? 'inconnue'}${where}` },
+      });
+    }
     // Le journal d'audit part avec l'établissement : trace côté serveur.
     req.log.warn({ tenantId: tenant.id, tenantName: tenant.name, by: auth.email }, 'Établissement supprimé par son administrateur');
     return reply.send({ deleted: true });
