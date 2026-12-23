@@ -20,8 +20,9 @@ import {
   setupTwoFactor,
   enableTwoFactor,
   disableTwoFactor,
+  logout,
 } from '../../features/auth/api';
-import { getBranding, updateBranding } from '../../features/settings/api';
+import { deleteEstablishment, getBranding, updateBranding } from '../../features/settings/api';
 import { WatchDemoCard } from '../../features/demo/WatchDemoCard';
 import { printSaleDocument } from '../../features/optique/saleDocument';
 import type { SaleDetail } from '../../features/optique/api';
@@ -29,7 +30,7 @@ import type { InvoiceSettings, LensPricing, OpticalSettings } from '@oculo/share
 import { DEFAULT_LENS_PRICING, SALE_WA_STAGES, DEFAULT_OPTICAL_SETTINGS, DEFAULT_EXTRA_TAXES_BY_COUNTRY, fillWaTemplate, resolveWaTemplate, waLangsForCountry, waRootLang, type WaMessageLang } from '@oculo/shared-types';
 import { Avatar } from '../../components/Avatar';
 import { Logo } from '../../components/Logo';
-import { PageHeader, Badge, Button, Field, PasswordInput } from '../../components/ui';
+import { PageHeader, Badge, Button, Field, Modal, PasswordInput } from '../../components/ui';
 import { NumberInput } from '../../components/NumberInput';
 import { currencySymbol, getActiveCurrency } from '../../lib/format';
 import { tr } from '../../lib/tr';
@@ -504,6 +505,7 @@ export function ProfilePage() {
           </a>
         </div>
       )}
+      {active === 'profil' && <DeleteEstablishmentCard />}
     </div>
   );
 }
@@ -1456,6 +1458,60 @@ function TwoFactorCard() {
             <Button variant="ghost" onClick={reset}>{tr('ui.ProfilePage.annuler')}</Button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Suppression immédiate de l'établissement connecté, réservée à son
+ * administrateur : une seule confirmation (retaper le nom), puis déconnexion.
+ */
+function DeleteEstablishmentCard() {
+  const user = useAuthStore((st) => st.user);
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [error, setError] = useState('');
+  const mut = useMutation({
+    mutationFn: () => deleteEstablishment(typed),
+    onSuccess: async () => {
+      await logout();
+      window.location.assign('/login');
+    },
+    onError: (e) => setError(apiErrorMessage(e)),
+  });
+  if (!user || (user.roleCode !== 'admin' && !user.isPlatformOperator)) return null;
+  const name = user.tenantName;
+  const same = typed.trim().replace(/\s+/g, ' ').toLowerCase() === name.trim().replace(/\s+/g, ' ').toLowerCase();
+  return (
+    <div className="card mt-4 flex flex-wrap items-center justify-between gap-3 border-danger/30 p-5">
+      <div>
+        <h3 className="font-semibold text-danger">Supprimer cet établissement</h3>
+        <p className="text-sm text-content-muted">
+          Efface tout de suite « {name} » : magasins, comptes, clients, ventes et stock. Impossible à annuler.
+        </p>
+      </div>
+      <Button variant="danger" onClick={() => { setTyped(''); setError(''); setOpen(true); }}>
+        <Trash2 className="h-4 w-4" /> Supprimer l’établissement
+      </Button>
+      {open && (
+        <Modal open onClose={() => !mut.isPending && setOpen(false)} title={`Supprimer « ${name} »`} size="md">
+          <div className="space-y-4">
+            <p className="text-sm text-content">
+              Tout ce qui appartient à cet établissement sera effacé pour toujours. Vos autres établissements ne sont pas touchés.
+            </p>
+            <Field label={`Pour confirmer, tapez : ${name}`}>
+              <input className="input" value={typed} onChange={(e) => setTyped(e.target.value)} autoFocus autoComplete="off" />
+            </Field>
+            {error && <p className="text-sm text-danger" role="alert">{error}</p>}
+            <div className="flex justify-end gap-2">
+              <Button variant="ghost" onClick={() => setOpen(false)} disabled={mut.isPending}>Annuler</Button>
+              <Button variant="danger" onClick={() => mut.mutate()} loading={mut.isPending} disabled={!same}>
+                <Trash2 className="h-4 w-4" /> Supprimer définitivement
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

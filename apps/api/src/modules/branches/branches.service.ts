@@ -283,10 +283,11 @@ export async function getBranchDetail(
  * inaccessibles ou incohérentes. Avertissements : conséquences à connaître.
  */
 export async function archiveCheck(tenantId: string, id: string) {
-  const [tenant, b, activeOthers, transfers, register, stock, quotes, soleUsers, dues] = await Promise.all([
+  const [tenant, b, successor, transfers, register, stock, quotes, soleUsers, dues] = await Promise.all([
     prisma.tenant.findUnique({ where: { id: tenantId }, select: { mainBranchId: true } }),
     prisma.branch.findFirst({ where: { id, tenantId }, select: { id: true, archivedAt: true, name: true } }),
-    prisma.branch.count({ where: { tenantId, id: { not: id }, archivedAt: null, isActive: true } }),
+    // Plus ancien autre magasin actif : il reprend le rôle de magasin principal.
+    prisma.branch.findFirst({ where: { tenantId, id: { not: id }, archivedAt: null, isActive: true }, orderBy: { createdAt: 'asc' }, select: { id: true, name: true } }),
     prisma.stockTransfer.count({ where: { tenantId, status: 'PENDING', OR: [{ fromBranchId: id }, { toBranchId: id }] } }),
     prisma.cashRegister.count({ where: { tenantId, branchId: id, closedAt: null } }),
     prisma.$queryRaw<{ units: bigint | null }[]>`
@@ -308,17 +309,19 @@ export async function archiveCheck(tenantId: string, id: string) {
   const blockers: { code: string; params?: Record<string, unknown> }[] = [];
   const warnings: { code: string; params?: Record<string, unknown> }[] = [];
   if (b.archivedAt) blockers.push({ code: 'alreadyArchived' });
-  if (tenant?.mainBranchId === id) blockers.push({ code: 'isMain' });
-  if (activeOthers === 0) blockers.push({ code: 'lastActive' });
+  if (!successor) blockers.push({ code: 'lastActive' });
   if (transfers > 0) blockers.push({ code: 'pendingTransfers', params: { n: transfers } });
-  if (register > 0) blockers.push({ code: 'openRegister' });
+  // Suppression en un clic : le reste ne bloque plus, on prévient seulement.
+  const isMain = tenant?.mainBranchId === id;
+  if (isMain && successor) warnings.push({ code: 'mainMoves', params: { name: successor.name } });
+  if (register > 0) warnings.push({ code: 'openRegister' });
   const units = Number(stock[0]?.units ?? 0);
-  if (units > 0) blockers.push({ code: 'stockLeft', params: { n: units } });
+  if (units > 0) warnings.push({ code: 'stockLeft', params: { n: units } });
   if (quotes > 0) warnings.push({ code: 'openQuotes', params: { n: quotes } });
   const due = dues.filter((s) => Number(s.totalAmount) - Number(s.paidAmount) > 0).length;
   if (due > 0) warnings.push({ code: 'receivables', params: { n: due } });
   if (soleUsers.length) warnings.push({ code: 'soleUsers', params: { n: soleUsers.length, names: soleUsers.map((u) => `${u.firstName} ${u.lastName}`).join(', ') } });
-  return { canArchive: blockers.length === 0, blockers, warnings };
+  return { canArchive: blockers.length === 0, blockers, warnings, newMainId: isMain ? successor?.id ?? null : null };
 }
 
 /** Prochain code interne libre : MAG-001, MAG-002… */

@@ -38,8 +38,13 @@ void refresh();
 const interval = setInterval(refresh, 30_000);
 interval.unref?.();
 
+/**
+ * Console fondateur réservée au super administrateur : seul le fondateur y a
+ * accès. Les emails de PLATFORM_ADMIN_EMAILS et de la table PlatformOperator
+ * n'ouvrent plus rien.
+ */
 export function getOperatorEmails(): Set<string> {
-  return new Set([...FOUNDER_EMAILS, ...envEmails(), ...dbEmails]);
+  return new Set(FOUNDER_EMAILS);
 }
 
 export function isOperatorEmail(email: string | null | undefined): boolean {

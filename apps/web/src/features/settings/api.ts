@@ -102,3 +102,8 @@ export async function getAuditLogs(page = 1) {
   );
   return data;
 }
+
+/** Supprime définitivement l'établissement connecté (administrateur seulement). */
+export async function deleteEstablishment(confirmName: string): Promise<void> {
+  await api.post('/settings/establishment/delete', { confirmName });
+}

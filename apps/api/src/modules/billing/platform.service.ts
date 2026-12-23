@@ -1,7 +1,7 @@
 import { SubscriptionStatus, SubInvoiceStatus } from '@oculo/shared-types';
 import { prisma } from '../../lib/prisma.js';
 import { notFound, conflict, badRequest } from '../../lib/http-error.js';
-import { invalidateOperatorCache, isEnvOperator, getOperatorEmails, FOUNDER_EMAILS } from '../../lib/operators.js';
+import { invalidateOperatorCache, getOperatorEmails, FOUNDER_EMAILS } from '../../lib/operators.js';
 import { hashPassword, generateTempPassword } from '../../lib/password.js';
 import { mailer } from '../../lib/mailer.js';
 import { logger } from '../../lib/logger.js';
@@ -18,26 +18,17 @@ export async function listOperators() {
   }));
 }
 
-export async function addOperator(email: string, name: string | undefined, addedById: string) {
-  const normalized = email.trim().toLowerCase();
-  if (isEnvOperator(normalized)) {
-    throw conflict('Cet email a déjà accès (configuré via les variables serveur)');
-  }
-  const existing = await prisma.platformOperator.findUnique({ where: { email: normalized } });
-  if (existing) throw conflict('Cet email est déjà opérateur');
-  const row = await prisma.platformOperator.create({
-    data: { email: normalized, name: name?.trim() || null, addedById },
-  });
-  invalidateOperatorCache();
-  return row;
+export async function addOperator(email: string, name: string | undefined, addedById: string): Promise<{ id: string; email: string; name: string | null; createdAt: Date }> {
+  // La console est réservée au fondateur : on ne donne plus d'accès à d'autres.
+  void name;
+  void addedById;
+  throw badRequest(`La console fondateur est réservée au super administrateur (${email.trim().toLowerCase()} refusé).`);
 }
 
 export async function removeOperator(id: string) {
   const row = await prisma.platformOperator.findUnique({ where: { id } });
   if (!row) throw notFound('Opérateur introuvable');
-  if (getOperatorEmails().size <= 1) {
-    throw badRequest('Impossible de retirer le dernier accès à la console fondateur');
-  }
+  // Les lignes de la table n'ouvrent plus la console : les retirer est sans risque.
   await prisma.platformOperator.delete({ where: { id } });
   invalidateOperatorCache();
 }

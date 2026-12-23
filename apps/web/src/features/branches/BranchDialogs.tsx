@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, Archive, CheckCircle2, Info } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Info, Trash2 } from 'lucide-react';
 import { Button, Modal, PageLoader } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { apiErrorMessage } from '../../lib/api';
@@ -128,7 +128,7 @@ export function ArchiveBranchDialog({ branch, onClose, onDone }: { branch: { id:
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={onClose}>{tr('br.cancel')}</Button>
             <Button variant="danger" onClick={() => mut.mutate()} loading={mut.isPending} disabled={!check.data!.canArchive}>
-              <Archive className="h-4 w-4" /> {tr('br.archive.confirm')}
+              <Trash2 className="h-4 w-4" /> {tr('br.archive.confirm')}
             </Button>
           </div>
         </div>

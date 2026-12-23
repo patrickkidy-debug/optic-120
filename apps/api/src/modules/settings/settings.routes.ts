@@ -2,7 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { brandingUpdateSchema } from '@oculo/shared-types';
 import { requireAuth } from '../../middlewares/auth-guard.js';
-import { requirePermission } from '../../middlewares/rbac-guard.js';
+import { isUnrestricted, requirePermission } from '../../middlewares/rbac-guard.js';
+import { badRequest, forbidden } from '../../lib/http-error.js';
 import { prisma } from '../../lib/prisma.js';
 import { syncLensTypeProducts } from '../../lib/lens-types-sync.js';
 
@@ -102,5 +103,32 @@ export async function settingsRoutes(app: FastifyInstance): Promise<void> {
         opticalSettings: (tenant.opticalSettings as unknown) ?? null,
       },
     });
+  });
+
+  /**
+   * Supprime DÉFINITIVEMENT l'établissement connecté et tout ce qu'il contient
+   * (magasins, comptes, clients, ventes, stock…). Réservé à l'administrateur ;
+   * une seule confirmation : retaper le nom de l'établissement.
+   */
+  app.post('/establishment/delete', { preHandler: requirePermission('settings.branches.update') }, async (req, reply) => {
+    const auth = req.auth!;
+    if (auth.roleCode !== 'admin' && !isUnrestricted(req)) throw forbidden("Seul l'administrateur peut supprimer l'établissement.");
+    const confirmName = String((req.body as { confirmName?: unknown } | undefined)?.confirmName ?? '');
+    const tenant = await prisma.tenant.findUnique({ where: { id: auth.tenantId }, select: { id: true, name: true } });
+    if (!tenant) throw badRequest('Établissement introuvable.');
+    const norm = (v: string) => v.normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
+    if (!confirmName || norm(confirmName) !== norm(tenant.name)) throw badRequest("Le nom saisi ne correspond pas au nom de l'établissement.");
+    await prisma.$transaction(async (tx) => {
+      // Mêmes étapes que scripts/purge-unpaid-tenants.cjs : ces enfants sont en
+      // RESTRICT vers les magasins, produits et comptes, donc effacés d'abord.
+      await tx.anomaly.deleteMany({ where: { tenantId: tenant.id } });
+      await tx.sale.deleteMany({ where: { tenantId: tenant.id } });
+      await tx.stockTransfer.deleteMany({ where: { tenantId: tenant.id } });
+      await tx.cashRegister.deleteMany({ where: { tenantId: tenant.id } });
+      await tx.tenant.delete({ where: { id: tenant.id } });
+    }, { timeout: 120_000, maxWait: 10_000 });
+    // Le journal d'audit part avec l'établissement : trace côté serveur.
+    req.log.warn({ tenantId: tenant.id, tenantName: tenant.name, by: auth.email }, 'Établissement supprimé par son administrateur');
+    return reply.send({ deleted: true });
   });
 }

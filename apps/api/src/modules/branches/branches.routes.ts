@@ -289,7 +289,12 @@ export async function branchesRoutes(app: FastifyInstance): Promise<void> {
     if (!check) throw notFound('Magasin introuvable');
     if (!check.canArchive) return reply.status(409).send({ error: { code: 'ARCHIVE_BLOCKED', message: 'Archivage impossible pour le moment.', details: check } });
     // Conditionné sur « non archivé » : deux clics simultanés n'archivent qu'une fois.
-    const res = await prisma.branch.updateMany({ where: { id, tenantId, archivedAt: null }, data: { archivedAt: new Date(), isActive: false } });
+    const res = await prisma.$transaction(async (tx) => {
+      const r = await tx.branch.updateMany({ where: { id, tenantId, archivedAt: null }, data: { archivedAt: new Date(), isActive: false } });
+      // Magasin principal archivé : le plus ancien magasin actif prend le relais.
+      if (r.count > 0 && check.newMainId) await tx.tenant.update({ where: { id: tenantId }, data: { mainBranchId: check.newMainId } });
+      return r;
+    });
     if (res.count === 0) throw conflict('Ce magasin est déjà archivé.');
     const b = await prisma.branch.findFirst({ where: { id }, select: { name: true } });
     await recordAudit({ tenantId, userId: req.auth!.userId, action: 'BRANCH_ARCHIVED', entity: 'Branch', entityId: id, metadata: { name: b?.name, warnings: check.warnings.map((w) => w.code) }, ...requestMeta(req) });

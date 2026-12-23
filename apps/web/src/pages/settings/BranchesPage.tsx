@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import {
   Plus, Store, Search, LayoutGrid, Table2, MapPin, Users, Star, AlertTriangle, ArrowRightLeft, PackageX,
-  Pencil, UserCog, Archive, RotateCcw, Eye, CheckCircle2, Wallet, Building2, Crosshair,
+  Pencil, UserCog, Trash2, RotateCcw, Eye, CheckCircle2, Wallet, Building2, Crosshair,
 } from 'lucide-react';
 import type { BranchPeriod } from '@oculo/shared-types';
 import { useAuthStore } from '../../store/auth';
@@ -119,7 +119,7 @@ export function BranchesPage() {
     if (perms?.update) items.push({ label: tr('br.edit'), icon: Pencil, onClick: () => setEditing(b) });
     if (perms?.team) items.push({ label: tr('br.manageTeam'), icon: UserCog, onClick: () => setTeam(b) });
     if (perms?.update && perms.allBranches && !b.isMain && b.isActive) items.push({ label: tr('br.makeMain'), icon: Star, onClick: () => mainMut.mutate(b) });
-    if (perms?.update && !b.isMain) items.push({ label: tr('br.archive.action'), icon: Archive, variant: 'danger', onClick: () => setArchiving(b) });
+    if (perms?.update) items.push({ label: tr('br.archive.action'), icon: Trash2, variant: 'danger', onClick: () => setArchiving(b) });
     return items;
   };
 

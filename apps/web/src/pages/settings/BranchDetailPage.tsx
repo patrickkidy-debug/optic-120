@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import {
-  ArrowLeft, Pencil, Crosshair, Wallet, Receipt, FileText, Banknote, PackageX, ArrowRightLeft, Users, Star, Archive,
+  ArrowLeft, Pencil, Crosshair, Wallet, Receipt, FileText, Banknote, PackageX, ArrowRightLeft, Users, Star, Archive, Trash2,
   RotateCcw, MapPin, Phone, Mail, MessageCircle, Clock, Hash, Globe, ExternalLink, Lock, Boxes, Truck, ShieldCheck, Info, UserCog, Power,
 } from 'lucide-react';
 import { SUPPORTED_COUNTRIES, WEEK_DAYS, type BranchPeriod } from '@oculo/shared-types';
@@ -532,11 +532,11 @@ function SettingsTab({ data, onChanged, onArchive }: { data: BranchDetail; onCha
         <SettingRow icon={RotateCcw} title={tr('br.settings.restoreTitle')} text={tr('br.settings.restoreText')} action={<Button onClick={() => restoreMut.mutate()} loading={restoreMut.isPending}>{tr('br.restore')}</Button>} />
       ) : (
         <SettingRow
-          icon={Archive}
+          icon={Trash2}
           title={tr('br.archive.action')}
-          text={b.isMain ? tr('br.archive.isMain') : tr('br.settings.archiveText')}
+          text={tr('br.settings.archiveText')}
           danger
-          action={!b.isMain ? <Button variant="danger" onClick={onArchive}>{tr('br.archive.action')}</Button> : undefined}
+          action={<Button variant="danger" onClick={onArchive}>{tr('br.archive.action')}</Button>}
         />
       )}
       <p className="flex items-center gap-2 text-xs text-content-faint">
