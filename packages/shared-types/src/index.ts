@@ -1021,6 +1021,27 @@ export const productsBulkEditSchema = z
   .refine((v) => v.name !== undefined || v.sellPrice !== undefined, { message: 'Indiquez un nom ou un prix.' });
 export type ProductsBulkEditInput = z.infer<typeof productsBulkEditSchema>;
 
+/** Regroupe toute une catégorie d'un magasin en quelques fiches (nom, prix, quantité). */
+export const productsMergeCategorySchema = z
+  .object({
+    category: productCategoryEnum,
+    branchId: z.string().min(1).max(64),
+    items: z
+      .array(
+        z.object({
+          name: z.string().trim().min(1).max(200),
+          sellPrice: z.number().nonnegative().max(100_000_000),
+          quantity: z.number().int().min(0).max(1_000_000),
+        }),
+      )
+      .min(1)
+      .max(5),
+  })
+  .refine((v) => new Set(v.items.map((i) => i.name.toLowerCase())).size === v.items.length, {
+    message: 'Deux lignes portent le même nom.',
+  });
+export type ProductsMergeCategoryInput = z.infer<typeof productsMergeCategorySchema>;
+
 /* ============================================================
  * CATALOGUE OPTIQUE — référentiels montures & verres
  * Ces listes alimentent les formulaires et les filtres du catalogue.

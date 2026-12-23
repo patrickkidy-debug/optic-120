@@ -1,11 +1,12 @@
 import type { FastifyInstance } from 'fastify';
 import { recordAudit, requestMeta } from '../../lib/audit.js';
-import { ProductCategory } from '@prisma/client';
+import { Prisma, ProductCategory } from '@prisma/client';
 import {
   productCreateSchema,
   productUpdateSchema,
   productsRecategorizeSchema,
   productsBulkEditSchema,
+  productsMergeCategorySchema,
   lensProductSchema,
   computeLensPrice,
   lensLabel,
@@ -268,14 +269,32 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
    */
   app.patch('/bulk-edit', { preHandler: requirePermission('optique.products.update') }, async (req, reply) => {
     const input = productsBulkEditSchema.parse(req.body);
-    const result = await req.db!.product.updateMany({
-      // Même périmètre que la liste affichée : les produits visibles dans le magasin ouvert.
-      where: { AND: [productVisibilityScope(req, input.branchId), { category: input.category as ProductCategory, sku: { not: CUSTOM_LENS_SKU } }] },
-      data: {
-        ...(input.name !== undefined ? { name: input.name } : {}),
-        ...(input.sellPrice !== undefined ? { sellPrice: input.sellPrice } : {}),
-      },
-    });
+    // Même périmètre que la liste affichée : les produits visibles dans le magasin ouvert.
+    const where = { AND: [productVisibilityScope(req, input.branchId), { category: input.category as ProductCategory, sku: { not: CUSTOM_LENS_SKU } }] };
+    const data = {
+      ...(input.name !== undefined ? { name: input.name } : {}),
+      ...(input.sellPrice !== undefined ? { sellPrice: input.sellPrice } : {}),
+    };
+    let result: { count: number };
+    if (input.name === undefined) {
+      result = await req.db!.product.updateMany({ where, data });
+    } else {
+      // Le catalogue affiche le « modèle » d'une monture avant son nom : sans
+      // l'effacer, le nouveau nom resterait invisible sur les cartes.
+      const matches = await req.db!.product.findMany({ where, select: { id: true, attributes: true } });
+      await req.db!.$transaction(
+        async (tx) => {
+          for (const p of matches) {
+            const attrs = p.attributes && typeof p.attributes === 'object' && !Array.isArray(p.attributes) ? { ...(p.attributes as Record<string, unknown>) } : null;
+            const hadModel = attrs !== null && 'model' in attrs;
+            if (hadModel) delete attrs.model;
+            await tx.product.update({ where: { id: p.id }, data: { ...data, ...(hadModel ? { attributes: attrs as Prisma.InputJsonValue } : {}) } });
+          }
+        },
+        { timeout: 120_000, maxWait: 20_000 },
+      );
+      result = { count: matches.length };
+    }
     await recordAudit({
       tenantId: req.auth!.tenantId,
       userId: req.auth!.userId,
@@ -285,6 +304,113 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
       ...requestMeta(req),
     });
     return reply.send({ count: result.count });
+  });
+
+  /**
+   * Regroupe toute une catégorie du magasin en quelques fiches (1 à 5) : nom,
+   * prix et quantité donnés pour chacune. Les autres fiches sont vidées dans ce magasin (mouvement
+   * d'ajustement tracé), puis supprimées, ou seulement désactivées si elles ont
+   * déjà été vendues. Une fiche encore en stock dans un autre magasin y reste.
+   */
+  app.post('/merge-category', { preHandler: requirePermission('optique.products.update') }, async (req, reply) => {
+    const input = productsMergeCategorySchema.parse(req.body);
+    const tenantId = req.auth!.tenantId;
+    const userId = req.auth!.userId;
+    const category = input.category as ProductCategory;
+    const where = { AND: [productVisibilityScope(req, input.branchId), { category, sku: { not: CUSTOM_LENS_SKU } }] };
+
+    const summary = await req.db!.$transaction(
+      async (tx) => {
+        const matches = await tx.product.findMany({
+          where,
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            name: true,
+            stockItems: { select: { id: true, branchId: true, quantity: true } },
+            _count: { select: { saleItems: true } },
+          },
+        });
+        // Une fiche gardée par ligne demandée : celle qui porte déjà ce nom, sinon une nouvelle.
+        const targets: { id: string; item: (typeof input.items)[number] }[] = [];
+        let created = 0;
+        for (const item of input.items) {
+          const wanted = item.name.toLowerCase();
+          const found = matches.find((p) => p.name.trim().toLowerCase() === wanted);
+          if (found) {
+            targets.push({ id: found.id, item });
+          } else {
+            const sku = await generateSku(tx, category);
+            const p = await tx.product.create({
+              data: { tenantId, sku, category, name: item.name, buyPrice: 0, sellPrice: item.sellPrice, trackStock: true },
+            });
+            targets.push({ id: p.id, item });
+            created++;
+          }
+        }
+        const keep = new Set(targets.map((t) => t.id));
+        const label = input.items.map((i) => i.name).join(' / ');
+
+        let deleted = 0;
+        let deactivated = 0;
+        for (const p of matches) {
+          if (keep.has(p.id)) continue;
+          const here = p.stockItems.find((s) => s.branchId === input.branchId);
+          if (here && here.quantity !== 0) {
+            await tx.stockMovement.create({
+              data: { tenantId, stockItemId: here.id, type: 'ADJUSTMENT', quantity: -here.quantity, reason: `Regroupé dans « ${label} »`, createdById: userId },
+            });
+            await tx.stockItem.update({ where: { id: here.id }, data: { quantity: 0 } });
+          }
+          const elsewhere = p.stockItems.some((s) => s.branchId !== input.branchId && s.quantity !== 0);
+          if (elsewhere) {
+            if (here) await tx.stockItem.delete({ where: { id: here.id } });
+            continue;
+          }
+          if (p._count.saleItems > 0) {
+            // Déjà vendue : la fiche reste pour les anciennes factures, mais sort
+            // du magasin (plus de ligne de stock = plus visible ni en caisse).
+            await tx.product.update({ where: { id: p.id }, data: { isActive: false } });
+            if (here) await tx.stockItem.delete({ where: { id: here.id } });
+            deactivated++;
+          } else {
+            await tx.product.delete({ where: { id: p.id } });
+            deleted++;
+          }
+        }
+
+        for (const t of targets) {
+          await tx.product.update({
+            where: { id: t.id },
+            data: { name: t.item.name, sellPrice: t.item.sellPrice, isActive: true, trackStock: true },
+          });
+          const row = await tx.stockItem.upsert({
+            where: { productId_branchId: { productId: t.id, branchId: input.branchId } },
+            create: { tenantId, productId: t.id, branchId: input.branchId, quantity: 0, minAlert: 0 },
+            update: {},
+          });
+          const delta = t.item.quantity - row.quantity;
+          if (delta !== 0) {
+            await tx.stockMovement.create({
+              data: { tenantId, stockItemId: row.id, type: 'ADJUSTMENT', quantity: delta, reason: 'Regroupement de la catégorie', createdById: userId },
+            });
+            await tx.stockItem.update({ where: { id: row.id }, data: { quantity: t.item.quantity } });
+          }
+        }
+        return { productIds: targets.map((t) => t.id), created, merged: matches.filter((p) => !keep.has(p.id)).length, deleted, deactivated };
+      },
+      { timeout: 180_000, maxWait: 20_000 },
+    );
+
+    await recordAudit({
+      tenantId,
+      userId,
+      action: 'PRODUCTS_CATEGORY_MERGED',
+      entity: 'Product',
+      metadata: { category: input.category, branchId: input.branchId, items: input.items, ...summary },
+      ...requestMeta(req),
+    });
+    return reply.send(summary);
   });
 
   /**

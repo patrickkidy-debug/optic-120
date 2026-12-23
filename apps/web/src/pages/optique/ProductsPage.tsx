@@ -34,6 +34,7 @@ import { exportProductsExcel, exportProductsPdf } from '../../features/optique/i
 import { useUIStore } from '../../store/ui';
 import { usePermission, useAuthStore } from '../../store/auth';
 import { apiErrorMessage } from '../../lib/api';
+import { MergeCategoryBar } from '../../features/optique/MergeCategoryBar';
 import { invalidateProductViews } from '../../lib/invalidate';
 import { formatCurrency, formatDate, formatDateTime, toLocalDatetimeString, currencySymbol } from '../../lib/format';
 import { PageHeader, Button, Modal, Field, Badge, PageLoader, EmptyState } from '../../components/ui';
@@ -106,7 +107,8 @@ export function ProductsPage() {
   const bulkMut = useMutation({
     mutationFn: (input: { name?: string; sellPrice?: number }) => bulkEditProducts({ category, branchId: branchId ?? undefined, ...input }),
     onSuccess: (res) => {
-      qc.invalidateQueries({ queryKey: ['products'] });
+      // Tout recharger : la caisse et le stock affichent aussi ces noms et prix.
+      qc.invalidateQueries();
       setBulkName('');
       setBulkPrice('');
       alert(tr('ui.ProductsPage.bulkDone', { count: res.count }));
@@ -465,6 +467,12 @@ export function ProductsPage() {
             {tr('ui.ProductsPage.appliquer')}
           </Button>
         </div>
+      )}
+
+      {/* Regroupement : toute la catégorie du magasin devient quelques fiches
+          (nom, prix, quantité). Il faut un magasin ouvert pour la quantité. */}
+      {canUpdate && canAdjust && branchId && category && !search && filteredProducts.length > 0 && (
+        <MergeCategoryBar category={category} categoryLabel={catLabel(category)} branchId={branchId} count={filteredProducts.length} />
       )}
 
       {/* listAllProducts charge tout le catalogue ; ce bandeau ne peut plus

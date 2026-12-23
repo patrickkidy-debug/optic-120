@@ -4012,6 +4012,21 @@
       "accepter": "Tout accepter",
       "enregistrer": "Enregistrer mes choix",
       "gerer": "Gérer les cookies"
+    },
+    "MergeCategoryBar": {
+      "open": "Regrouper tous les produits {{category}} en une ou quelques fiches",
+      "intro": "Les {{count}} produits « {{category}} » de ce magasin seront remplacés par les fiches ci-dessous. Les anciens sont supprimés, ou seulement désactivés s'ils ont déjà été vendus. Le stock est remis au chiffre indiqué.",
+      "name": "Nom (ex. Monture Luneo)",
+      "price": "Prix de vente",
+      "quantity": "Quantité",
+      "remove": "Retirer la ligne",
+      "addRow": "Ajouter une fiche",
+      "apply": "Regrouper",
+      "cancel": "Annuler",
+      "incomplete": "Remplissez le nom, le prix et la quantité de chaque ligne.",
+      "duplicate": "Deux lignes portent le même nom.",
+      "confirm": "Remplacer les {{count}} produits « {{category}} » de ce magasin par :{{list}}\n\nLes anciennes fiches seront supprimées (ou désactivées si déjà vendues). Continuer ?",
+      "done": "Fait. {{merged}} ancienne(s) fiche(s) regroupée(s) : {{deleted}} supprimée(s), {{deactivated}} désactivée(s) car déjà vendue(s)."
     }
   },
   "shared": {

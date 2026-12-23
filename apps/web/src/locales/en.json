@@ -4012,6 +4012,21 @@
       "accepter": "Accept all",
       "enregistrer": "Save my choices",
       "gerer": "Manage cookies"
+    },
+    "MergeCategoryBar": {
+      "open": "Merge all {{category}} products into one or a few items",
+      "intro": "The {{count}} « {{category}} » products of this store will be replaced by the items below. Old ones are deleted, or only deactivated if already sold. Stock is set to the quantity given.",
+      "name": "Name (e.g. Luneo Frame)",
+      "price": "Selling price",
+      "quantity": "Quantity",
+      "remove": "Remove line",
+      "addRow": "Add an item",
+      "apply": "Merge",
+      "cancel": "Cancel",
+      "incomplete": "Fill in name, price and quantity on each line.",
+      "duplicate": "Two lines have the same name.",
+      "confirm": "Replace the {{count}} « {{category}} » products of this store with:{{list}}\n\nOld items will be deleted (or deactivated if already sold). Continue?",
+      "done": "Done. {{merged}} old item(s) merged: {{deleted}} deleted, {{deactivated}} deactivated because already sold."
     }
   },
   "shared": {

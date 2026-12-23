@@ -105,6 +105,15 @@ export async function bulkEditProducts(input: { category: string; branchId?: str
   return data;
 }
 
+export async function mergeCategoryProducts(input: {
+  category: string;
+  branchId: string;
+  items: { name: string; sellPrice: number; quantity: number }[];
+}): Promise<{ productIds: string[]; created: number; merged: number; deleted: number; deactivated: number }> {
+  const { data } = await api.post('/products/merge-category', input);
+  return data;
+}
+
 export async function recategorizeProducts(from: string, to: string): Promise<{ count: number }> {
   const { data } = await api.patch<{ count: number }>('/products/recategorize', { from, to });
   return data;

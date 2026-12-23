@@ -4012,6 +4012,21 @@
       "accepter": "Aceitar tudo",
       "enregistrer": "Guardar as minhas escolhas",
       "gerer": "Gerir cookies"
+    },
+    "MergeCategoryBar": {
+      "open": "Agrupar todos os produtos {{category}} em um ou poucos itens",
+      "intro": "Os {{count}} produtos « {{category}} » desta loja serão substituídos pelos itens abaixo. Os antigos são excluídos, ou apenas desativados se já vendidos. O estoque fica na quantidade indicada.",
+      "name": "Nome (ex. Armação Luneo)",
+      "price": "Preço de venda",
+      "quantity": "Quantidade",
+      "remove": "Remover linha",
+      "addRow": "Adicionar item",
+      "apply": "Agrupar",
+      "cancel": "Cancelar",
+      "incomplete": "Preencha nome, preço e quantidade em cada linha.",
+      "duplicate": "Duas linhas têm o mesmo nome.",
+      "confirm": "Substituir os {{count}} produtos « {{category}} » desta loja por:{{list}}\n\nOs itens antigos serão excluídos (ou desativados se já vendidos). Continuar?",
+      "done": "Feito. {{merged}} item(ns) antigo(s) agrupado(s): {{deleted}} excluído(s), {{deactivated}} desativado(s) por já terem sido vendidos."
     }
   },
   "shared": {
