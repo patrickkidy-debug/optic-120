@@ -5,6 +5,7 @@ import {
   productCreateSchema,
   productUpdateSchema,
   productsRecategorizeSchema,
+  productsBulkEditSchema,
   lensProductSchema,
   computeLensPrice,
   lensLabel,
@@ -255,6 +256,32 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
       action: 'PRODUCTS_RECATEGORIZED',
       entity: 'Product',
       metadata: { from: input.from, to: input.to, count: result.count },
+      ...requestMeta(req),
+    });
+    return reply.send({ count: result.count });
+  });
+
+  /**
+   * Modification en masse : donne le même nom et/ou le même prix de vente à
+   * tous les produits d'une catégorie (ex. toutes les montures « Monture X »
+   * à 15 000 F), pour suivre le stock d'un seul coup d'œil.
+   */
+  app.patch('/bulk-edit', { preHandler: requirePermission('optique.products.update') }, async (req, reply) => {
+    const input = productsBulkEditSchema.parse(req.body);
+    const result = await req.db!.product.updateMany({
+      // Même périmètre que la liste affichée : les produits visibles dans le magasin ouvert.
+      where: { AND: [productVisibilityScope(req, input.branchId), { category: input.category as ProductCategory, sku: { not: CUSTOM_LENS_SKU } }] },
+      data: {
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.sellPrice !== undefined ? { sellPrice: input.sellPrice } : {}),
+      },
+    });
+    await recordAudit({
+      tenantId: req.auth!.tenantId,
+      userId: req.auth!.userId,
+      action: 'PRODUCTS_BULK_EDITED',
+      entity: 'Product',
+      metadata: { category: input.category, branchId: input.branchId ?? null, name: input.name ?? null, sellPrice: input.sellPrice ?? null, count: result.count },
       ...requestMeta(req),
     });
     return reply.send({ count: result.count });

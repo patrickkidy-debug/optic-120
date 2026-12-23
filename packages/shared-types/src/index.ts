@@ -1009,6 +1009,18 @@ export const productsRecategorizeSchema = z.object({
 });
 export type ProductsRecategorizeInput = z.infer<typeof productsRecategorizeSchema>;
 
+/** Modification en masse d'une catégorie : même nom et/ou même prix de vente pour tous. */
+export const productsBulkEditSchema = z
+  .object({
+    category: productCategoryEnum,
+    /** Magasin affiché : seuls les produits visibles dans ce magasin sont modifiés. */
+    branchId: z.string().min(1).max(64).optional(),
+    name: z.string().trim().min(1).max(200).optional(),
+    sellPrice: z.number().nonnegative().max(100_000_000).optional(),
+  })
+  .refine((v) => v.name !== undefined || v.sellPrice !== undefined, { message: 'Indiquez un nom ou un prix.' });
+export type ProductsBulkEditInput = z.infer<typeof productsBulkEditSchema>;
+
 /* ============================================================
  * CATALOGUE OPTIQUE — référentiels montures & verres
  * Ces listes alimentent les formulaires et les filtres du catalogue.

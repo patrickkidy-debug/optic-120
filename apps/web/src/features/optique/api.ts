@@ -100,6 +100,11 @@ export async function updateProduct(id: string, input: ProductUpdateInput) {
 }
 
 /** Déplace en masse tous les produits d'une catégorie vers une autre (ex. corriger un import). */
+export async function bulkEditProducts(input: { category: string; branchId?: string; name?: string; sellPrice?: number }): Promise<{ count: number }> {
+  const { data } = await api.patch<{ count: number }>('/products/bulk-edit', input);
+  return data;
+}
+
 export async function recategorizeProducts(from: string, to: string): Promise<{ count: number }> {
   const { data } = await api.patch<{ count: number }>('/products/recategorize', { from, to });
   return data;

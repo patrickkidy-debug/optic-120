@@ -22,6 +22,7 @@ import {
   updateProduct,
   deleteProduct,
   recategorizeProducts,
+  bulkEditProducts,
   getStock,
   adjustStock,
   type Product,
@@ -88,6 +89,8 @@ export function ProductsPage() {
   const [frameDetail, setFrameDetail] = useState<Product | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [moveTo, setMoveTo] = useState('MONTURE');
+  const [bulkName, setBulkName] = useState('');
+  const [bulkPrice, setBulkPrice] = useState('');
   const navigate = useNavigate();
 
   const recategorizeMut = useMutation({
@@ -96,6 +99,17 @@ export function ProductsPage() {
       qc.invalidateQueries({ queryKey: ['products'] });
       alert(tr('ui.ProductsPage.countProduitSDeplaceS', { count: res.count, moveTo: catLabel(moveTo) }));
       setCategory(moveTo);
+    },
+    onError: (e) => alert(apiErrorMessage(e)),
+  });
+
+  const bulkMut = useMutation({
+    mutationFn: (input: { name?: string; sellPrice?: number }) => bulkEditProducts({ category, branchId: branchId ?? undefined, ...input }),
+    onSuccess: (res) => {
+      qc.invalidateQueries({ queryKey: ['products'] });
+      setBulkName('');
+      setBulkPrice('');
+      alert(tr('ui.ProductsPage.bulkDone', { count: res.count }));
     },
     onError: (e) => alert(apiErrorMessage(e)),
   });
@@ -400,6 +414,51 @@ export function ProductsPage() {
             onClick={() => {
               if (confirm(tr('ui.ProductsPage.deplacerLesLengthProduitS', { length: filteredProducts.length, category: catLabel(category), moveTo: catLabel(moveTo) }))) {
                 recategorizeMut.mutate(moveTo);
+              }
+            }}
+          >
+            {tr('ui.ProductsPage.appliquer')}
+          </Button>
+        </div>
+      )}
+
+      {/* Action de masse : même nom et/ou même prix pour toute la catégorie du
+          magasin ouvert. Masquée pendant une recherche : le serveur modifierait
+          toute la catégorie, pas seulement les résultats affichés. */}
+      {canUpdate && category && !search && filteredProducts.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm">
+          <span className="text-content">{tr('ui.ProductsPage.bulkLabel', { category: catLabel(category) })}</span>
+          <input
+            className="input h-8 w-56 py-0 text-xs"
+            placeholder={tr('ui.ProductsPage.bulkName')}
+            value={bulkName}
+            onChange={(e) => setBulkName(e.target.value)}
+            maxLength={200}
+          />
+          <input
+            className="input h-8 w-48 py-0 text-xs"
+            placeholder={`${tr('ui.ProductsPage.bulkPrice')} (${currencySymbol()})`}
+            inputMode="numeric"
+            value={bulkPrice}
+            onChange={(e) => setBulkPrice(e.target.value.replace(/[^0-9\s.,]/g, ''))}
+          />
+          <Button
+            className="h-8 px-3 text-xs"
+            variant="outline"
+            loading={bulkMut.isPending}
+            onClick={() => {
+              const name = bulkName.trim();
+              const raw = bulkPrice.replace(/\s/g, '').replace(',', '.');
+              const price = raw === '' ? undefined : Number(raw);
+              if ((!name && price === undefined) || (price !== undefined && !(price >= 0))) {
+                alert(tr('ui.ProductsPage.bulkEmpty'));
+                return;
+              }
+              const details =
+                (name ? tr('ui.ProductsPage.bulkConfirmName', { name }) : '') +
+                (price !== undefined ? tr('ui.ProductsPage.bulkConfirmPrice', { price: formatCurrency(price) }) : '');
+              if (confirm(tr('ui.ProductsPage.bulkConfirm', { count: filteredProducts.length, category: catLabel(category), details }))) {
+                bulkMut.mutate({ ...(name ? { name } : {}), ...(price !== undefined ? { sellPrice: price } : {}) });
               }
             }}
           >
