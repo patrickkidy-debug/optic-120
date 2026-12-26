@@ -4015,7 +4015,7 @@
     },
     "MergeCategoryBar": {
       "open": "Agrupar todos os produtos {{category}} em um ou poucos itens",
-      "intro": "Os {{count}} produtos « {{category}} » desta loja serão substituídos pelos itens abaixo. Os antigos são excluídos, ou apenas desativados se já vendidos. O estoque fica na quantidade indicada.",
+      "intro": "Todos os itens « {{category}} » do estabelecimento (caixa, orçamentos, todas as lojas) serão substituídos pelos itens abaixo. Os antigos são excluídos, ou apenas retirados se já vendidos. Ficam apenas os que ainda têm estoque em outra loja aberta. O estoque desta loja fica na quantidade indicada.",
       "name": "Nome (ex. Armação Luneo)",
       "price": "Preço de venda",
       "quantity": "Quantidade",
@@ -4025,7 +4025,7 @@
       "cancel": "Cancelar",
       "incomplete": "Preencha nome, preço e quantidade em cada linha.",
       "duplicate": "Duas linhas têm o mesmo nome.",
-      "confirm": "Substituir os {{count}} produtos « {{category}} » desta loja por:{{list}}\n\nOs itens antigos serão excluídos (ou desativados se já vendidos). Continuar?",
+      "confirm": "Substituir todos os itens « {{category}} » do estabelecimento por:{{list}}\n\nOs itens antigos sairão do caixa e do catálogo. Continuar?",
       "done": "Feito. {{merged}} item(ns) antigo(s) agrupado(s): {{deleted}} excluído(s), {{deactivated}} desativado(s) por já terem sido vendidos."
     }
   },

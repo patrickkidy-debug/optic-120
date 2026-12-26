@@ -59,7 +59,8 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
     // Visibilité et recherche utilisent toutes deux un OR : les combiner dans un
     // AND explicite, sinon la recherche écraserait le filtre de magasin et
     // ressortirait tout le catalogue de l'enseigne.
-    const where: Record<string, unknown> = { AND: [productVisibilityScope(req, q.branchId)] };
+    // Fiches désactivées (déjà vendues puis retirées) : masquées du catalogue.
+    const where: Record<string, unknown> = { AND: [productVisibilityScope(req, q.branchId), { isActive: true }] };
     if (q.category) where.category = q.category;
     if (q.search) {
       (where.AND as unknown[]).push({
@@ -317,7 +318,11 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
     const tenantId = req.auth!.tenantId;
     const userId = req.auth!.userId;
     const category = input.category as ProductCategory;
-    const where = { AND: [productVisibilityScope(req, input.branchId), { category, sku: { not: CUSTOM_LENS_SKU } }] };
+    assertBranchAccess(req, input.branchId);
+    // Toute la catégorie de l'établissement, pas seulement les fiches visibles
+    // dans ce magasin : la caisse et les devis montrent toutes les fiches
+    // actives, quel que soit le magasin.
+    const where = { category, sku: { not: CUSTOM_LENS_SKU } };
 
     const summary = await req.db!.$transaction(
       async (tx) => {
@@ -327,7 +332,8 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
           select: {
             id: true,
             name: true,
-            stockItems: { select: { id: true, branchId: true, quantity: true } },
+            isActive: true,
+            stockItems: { select: { id: true, branchId: true, quantity: true, branch: { select: { isActive: true, archivedAt: true } } } },
             _count: { select: { saleItems: true } },
           },
         });
@@ -353,16 +359,21 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
 
         let deleted = 0;
         let deactivated = 0;
+        let merged = 0;
         for (const p of matches) {
           if (keep.has(p.id)) continue;
           const here = p.stockItems.find((s) => s.branchId === input.branchId);
+          if (!p.isActive && !here) continue; // déjà retirée lors d'un regroupement précédent
+          merged++;
           if (here && here.quantity !== 0) {
             await tx.stockMovement.create({
               data: { tenantId, stockItemId: here.id, type: 'ADJUSTMENT', quantity: -here.quantity, reason: `Regroupé dans « ${label} »`, createdById: userId },
             });
             await tx.stockItem.update({ where: { id: here.id }, data: { quantity: 0 } });
           }
-          const elsewhere = p.stockItems.some((s) => s.branchId !== input.branchId && s.quantity !== 0);
+          // Gardée seulement si un AUTRE magasin encore ouvert en a en stock.
+          // Un magasin supprimé (archivé) ne compte plus.
+          const elsewhere = p.stockItems.some((s) => s.branchId !== input.branchId && s.quantity > 0 && s.branch.isActive && !s.branch.archivedAt);
           if (elsewhere) {
             if (here) await tx.stockItem.delete({ where: { id: here.id } });
             continue;
@@ -397,7 +408,7 @@ export async function productsRoutes(app: FastifyInstance): Promise<void> {
             await tx.stockItem.update({ where: { id: row.id }, data: { quantity: t.item.quantity } });
           }
         }
-        return { productIds: targets.map((t) => t.id), created, merged: matches.filter((p) => !keep.has(p.id)).length, deleted, deactivated };
+        return { productIds: targets.map((t) => t.id), created, merged, deleted, deactivated };
       },
       { timeout: 180_000, maxWait: 20_000 },
     );
