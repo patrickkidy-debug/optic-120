@@ -61,7 +61,8 @@ export async function optiqueRoutes(app: FastifyInstance): Promise<void> {
       include: {
         customer: { select: { firstName: true, lastName: true, phone: true } },
         // Vignette Kanban : nom + photo de la monture associée, si choisie.
-        frameProduct: { select: { id: true, name: true, brand: true, photoUrl: true } },
+        // sku + attributs : référence et taille (calibre-pont-branches) pour la fiche technique.
+        frameProduct: { select: { id: true, name: true, brand: true, photoUrl: true, sku: true, attributes: true } },
           prescription: true,
       },
     });

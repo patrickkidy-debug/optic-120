@@ -3914,7 +3914,7 @@
       "valueMois": " ({{value}} mois)",
       "regleParVirementBancaireEn": "Réglé par virement bancaire en francs CFA",
       "n1655957FcfaParite": " (1 € = 655,957 FCFA, parité fixe).",
-      "sAbonnerMaintenant": "S'abonner maintenant",
+      "sAbonnerMaintenant": "Payer maintenant (Wave, Orange Money, MTN, Moov, carte)",
       "paiementSecuriseChoisissezVotreMoyen": "Paiement sécurisé — choisissez votre moyen à l'étape suivante",
       "ouPayerDirectementParMobile": "Ou payer directement par Mobile Money",
       "payerParMobileMoney": "Payer par Mobile Money",
@@ -5139,7 +5139,13 @@
     "measuredOn": "Centrage mesuré le {{date}}",
     "fromQuote": "Devis",
     "fromSale": "Vente",
-    "frameRef": "Référence"
+    "frameRef": "Référence",
+    "frameCalibre": "Calibre (A)",
+    "frameBridge": "Pont",
+    "frameTemple": "Branches",
+    "frameHeight": "Hauteur (B)",
+    "frameWidth": "Largeur totale",
+    "frameEd": "Grand diamètre (ED)"
   },
   "importMap": {
     "title": "Colonnes détectées dans votre fichier — corrigez si besoin",

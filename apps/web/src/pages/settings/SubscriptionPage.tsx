@@ -859,7 +859,7 @@ function BillingPaymentModal({
             </p>
           )}
 
-          {error && <p className="mt-3 text-sm text-danger">{error}</p>}
+          {error && <p className="mt-3 rounded-xl bg-danger/10 p-3 text-sm font-medium text-danger" role="alert">{error}</p>}
         </>
       )}
 

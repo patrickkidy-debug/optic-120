@@ -899,7 +899,15 @@ export interface LensOrder {
   odLens: string | null;
   ogLens: string | null;
   frameProductId: string | null;
-  frameProduct: { id: string; name: string; brand: string | null; photoUrl: string | null } | null;
+  frameProduct: {
+    id: string;
+    name: string;
+    brand: string | null;
+    photoUrl: string | null;
+    sku?: string | null;
+    /** Attributs monture : model, frameType, color, size « 52-18-140 »… */
+    attributes?: Record<string, unknown> | null;
+  } | null;
   status: LensOrderStatus;
   expectedAt: string | null;
   deliveredAt: string | null;

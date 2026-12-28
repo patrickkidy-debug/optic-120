@@ -137,7 +137,24 @@ export function buildLensOrderSheetHtml(
   const rxMono = monoFarPd(rx);
   const rxTotal = totalFarPd(rx);
   const pdTotal = ms?.pdTotal != null ? mmv(ms.pdTotal) : rxTotal ? esc(rxTotal) : '';
-  const frameRef = opts.frameRef ?? (order as LensOrder & { frameRef?: string | null }).frameRef ?? null;
+  // Monture : référence et mesures, chacune dans sa case. La prise de mesures
+  // du client prime ; sinon la taille de la fiche produit (« 52-18-140 » =
+  // calibre-pont-branches).
+  const fAttrs = (order.frameProduct?.attributes ?? {}) as Record<string, unknown>;
+  const fText = (k: string) => (typeof fAttrs[k] === 'string' ? (fAttrs[k] as string).trim() : '');
+  const frameRef =
+    opts.frameRef ||
+    (order as LensOrder & { frameRef?: string | null }).frameRef ||
+    fText('model') ||
+    order.frameProduct?.sku ||
+    null;
+  const sizeParts = (fText('size').match(/\d+(?:[.,]\d+)?/g) ?? []).map((v) => v.replace('.', ','));
+  const blank = '<span class="blank" style="min-width:42px"></span>';
+  const mmCell = (measured: number | null | undefined, fromProduct?: string) =>
+    measured != null ? `${mmv(measured)} mm` : fromProduct ? `${fromProduct} mm` : blank;
+  const frameType = fText('frameType').toLowerCase();
+  const mountCheck = (label: string, on: boolean) =>
+    `<div class="check"><span class="box">${on ? '✓' : ''}</span>${label}</div>`;
 
   const info = (label: string, value: string) =>
     `<div class="info"><span>${label}</span><b>${value || '—'}</b></div>`;
@@ -176,7 +193,7 @@ export function buildLensOrderSheetHtml(
   .note { margin-top:4px; font-size:10.5px; color:#64748b; }
   .checks { display:grid; grid-template-columns:repeat(2,1fr); gap:6px 18px; }
   .check { display:flex; align-items:center; gap:8px; padding:4px 0; border-bottom:1px dotted #cbd5e1; }
-  .box { width:13px; height:13px; border:1.5px solid #334155; border-radius:2px; flex-shrink:0; }
+  .box { width:13px; height:13px; border:1.5px solid #334155; border-radius:2px; flex-shrink:0; display:grid; place-items:center; font-size:11px; font-weight:800; line-height:1; }
   .free { min-height:46px; border:1px solid #e2e8f0; border-radius:6px; padding:6px 8px; white-space:pre-wrap; }
   .sign { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px; }
   .sign div { border:1px solid #cbd5e1; border-radius:6px; height:64px; padding:5px 8px; font-size:10px; color:#64748b; }
@@ -250,20 +267,22 @@ export function buildLensOrderSheetHtml(
 
     <h2>${esc(L('frame'))}</h2>
     <div class="grid">
-      ${info(L('frameModel'), esc(order.frameProduct ? `${order.frameProduct.brand ? `${order.frameProduct.brand} · ` : ''}${order.frameProduct.name}` : ''))}
-      ${info(L('frameRef'), esc(frameRef ?? ''))}
-      ${info(
-        L('frameSize'),
-        ms?.lensWidth != null || ms?.bridge != null
-          ? `${mmv(ms?.lensWidth) || '—'} □ ${mmv(ms?.bridge) || '—'}${ms?.lensHeight != null ? ` · B ${mmv(ms.lensHeight)}` : ''}`
-          : '<span style="white-space:nowrap"><span class="blank" style="min-width:30px"></span> □ <span class="blank" style="min-width:30px"></span> — <span class="blank" style="min-width:30px"></span></span>',
-      )}
+      ${info(L('frameModel'), esc(order.frameProduct ? `${order.frameProduct.brand ? `${order.frameProduct.brand} · ` : ''}${order.frameProduct.name}${fText('color') ? ` · ${fText('color')}` : ''}` : ''))}
+      ${info(L('frameRef'), frameRef ? esc(frameRef) : blank)}
       ${info(L('frameSupplied'), `□ ${esc(L('fromStock'))} &nbsp; □ ${esc(L('clientOwn'))}`)}
     </div>
+    <div class="grid" style="margin-top:6px;">
+      ${info(L('frameCalibre'), mmCell(ms?.lensWidth, sizeParts[0]))}
+      ${info(L('frameBridge'), mmCell(ms?.bridge, sizeParts[1]))}
+      ${info(L('frameTemple'), mmCell(null, sizeParts[2]))}
+      ${info(L('frameHeight'), mmCell(ms?.lensHeight))}
+      ${info(L('frameWidth'), mmCell(ms?.frameWidth))}
+      ${info(L('frameEd'), mmCell(ms?.ed))}
+    </div>
     <div class="checks" style="margin-top:6px;">
-      ${check(L('mountFull'))}
-      ${check(L('mountNylon'))}
-      ${check(L('mountRimless'))}
+      ${mountCheck(L('mountFull'), frameType.startsWith('cercl'))}
+      ${mountCheck(L('mountNylon'), frameType.startsWith('nylor') || frameType.includes('semi'))}
+      ${mountCheck(L('mountRimless'), frameType.startsWith('perc'))}
       ${check(L('mountOther'))}
     </div>
 
@@ -365,7 +384,14 @@ export function saleToLensOrder(sale: SaleDetail): LensOrder {
     ogLens: lensName('OG'),
     frameProductId: frame?.productId ?? null,
     frameProduct: frame
-      ? { id: frame.productId, name: frame.product.name, brand: frame.product.brand ?? null, photoUrl: null }
+      ? {
+          id: frame.productId,
+          name: frame.product.name,
+          brand: frame.product.brand ?? null,
+          photoUrl: null,
+          sku: frame.product.sku,
+          attributes: frame.product.attributes ?? null,
+        }
       : null,
     status: 'TO_ORDER',
     expectedAt: null,
@@ -411,7 +437,9 @@ export async function openSaleTechnicalSheet(
       statusLine: `${kind} · ${date(sale.createdAt)}`,
       frameRef: (() => {
         const f = sale.items.find((i) => i.product.category === 'MONTURE');
-        return f ? f.reference || f.product.sku || null : null;
+        // Référence saisie en caisse, sinon modèle de la fiche, sinon code article.
+        const model = (f?.product.attributes as { model?: unknown } | null | undefined)?.model;
+        return f ? f.reference || (typeof model === 'string' && model.trim()) || f.product.sku || null : null;
       })(),
     }),
   );

@@ -55,6 +55,20 @@ const WEBHOOK_MAX_AGE_SECONDS = 300;
 
 const REQUEST_TIMEOUT_MS = 20_000;
 
+/**
+ * Téléphone au format international (+22507…), ou undefined. Le numéro vient
+ * d'un champ libre (« 07 07 07 07 07 », « (+225) 07… ») : envoyé tel quel, il
+ * peut faire refuser la création du paiement. Le téléphone étant facultatif
+ * chez GeniusPay, un numéro douteux est simplement omis : le client le saisit
+ * sur la page de paiement.
+ */
+export function geniusPayPhone(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  let p = raw.replace(/[\s().\-]/g, '');
+  if (p.startsWith('00')) p = `+${p.slice(2)}`;
+  return /^\+\d{8,15}$/.test(p) ? p : undefined;
+}
+
 function mapStatus(raw: string | undefined): PaymentStatus {
   switch ((raw ?? '').toLowerCase()) {
     // GeniusPay renvoie « completed » ; on accepte aussi les variantes
@@ -153,7 +167,7 @@ export class GeniusPayProvider implements PaymentProvider {
       customer: {
         name: input.customerName,
         ...(input.customerEmail ? { email: input.customerEmail } : {}),
-        ...(input.customerPhone ? { phone: input.customerPhone } : {}),
+        ...(geniusPayPhone(input.customerPhone) ? { phone: geniusPayPhone(input.customerPhone) } : {}),
       },
       // Le `metadata` nous revient tel quel dans le webhook et dans la lecture
       // du paiement : c'est notre lien de rattachement, indépendant de la

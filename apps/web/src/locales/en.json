@@ -3914,7 +3914,7 @@
       "valueMois": " ({{value}} months)",
       "regleParVirementBancaireEn": "Paid by bank transfer in CFA francs",
       "n1655957FcfaParite": " (€1 = 655.957 FCFA, fixed rate).",
-      "sAbonnerMaintenant": "Subscribe now",
+      "sAbonnerMaintenant": "Pay now (Wave, Orange Money, MTN, Moov, card)",
       "paiementSecuriseChoisissezVotreMoyen": "Secure payment — choose your method in the next step",
       "ouPayerDirectementParMobile": "Or pay directly by Mobile Money",
       "payerParMobileMoney": "Pay by Mobile Money",
@@ -5139,7 +5139,13 @@
     "measuredOn": "Centring measured on {{date}}",
     "fromQuote": "Quote",
     "fromSale": "Sale",
-    "frameRef": "Reference"
+    "frameRef": "Reference",
+    "frameCalibre": "Eye size (A)",
+    "frameBridge": "Bridge",
+    "frameTemple": "Temples",
+    "frameHeight": "Height (B)",
+    "frameWidth": "Total width",
+    "frameEd": "Effective diameter (ED)"
   },
   "importMap": {
     "title": "Columns detected in your file — adjust if needed",
