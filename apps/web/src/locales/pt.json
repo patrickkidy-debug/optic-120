@@ -3968,7 +3968,8 @@
       "retourInconnu": "O seu pagamento ainda não foi confirmado. Se foi cobrado, a assinatura será prolongada após a confirmação. Caso contrário, tente novamente abaixo.",
       "retourFermer": "Fechar",
       "redirectionPaiement": "A abrir a página de pagamento…",
-      "ouvrirPagePaiement": "Abrir a página de pagamento"
+      "ouvrirPagePaiement": "Abrir a página de pagamento",
+      "regleEnFrancsCfa": "Pago em francos CFA"
     },
     "UsersPage": {
       "utilisateurs": "Utilizadores",

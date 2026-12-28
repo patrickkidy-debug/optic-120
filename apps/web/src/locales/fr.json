@@ -3968,7 +3968,8 @@
       "retourInconnu": "Votre paiement n'est pas encore confirmé. S'il a été débité, l'abonnement sera prolongé dès la confirmation. Sinon, réessayez ci-dessous.",
       "retourFermer": "Fermer",
       "redirectionPaiement": "Ouverture de la page de paiement…",
-      "ouvrirPagePaiement": "Ouvrir la page de paiement"
+      "ouvrirPagePaiement": "Ouvrir la page de paiement",
+      "regleEnFrancsCfa": "Réglé en francs CFA"
     },
     "UsersPage": {
       "utilisateurs": "Utilisateurs",

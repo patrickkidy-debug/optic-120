@@ -731,19 +731,24 @@ function BillingPaymentModal({
       </div>
       {/* Frais d'hébergement : seulement pour un paiement en ligne par la
           passerelle (Wave en direct et règlement manuel n'en ont pas). */}
-      {!!payInfo?.gatewayFee && payInfo.gateway && !outsideCfa && phase === 'choose' && (
+      {!!payInfo?.gatewayFee && payInfo.gateway && phase === 'choose' && (
         <p className="-mt-2 mb-4 rounded-xl bg-surface-2 px-3.5 py-2 text-xs text-content-muted">
           {tr('ui.SubscriptionPage.hostingFeeNote', {
             fee: formatCurrency(payInfo.gatewayFee, 'XOF'),
-            total: formatCurrency(target.amount + payInfo.gatewayFee, target.currency),
+            // Hors zone FCFA, le montant affiché est indicatif : le total
+            // réellement payé à la passerelle est en francs CFA.
+            total:
+              outsideCfa && target.xof
+                ? formatCurrency(target.xof + payInfo.gatewayFee, 'XOF')
+                : formatCurrency(target.amount + payInfo.gatewayFee, target.currency),
           })}
           {payInfo.waveDirect && getActiveCurrency() === 'XOF' ? ` ${tr('ui.SubscriptionPage.hostingFeeWaveFree')}` : ''}
         </p>
       )}
-      {/* Hors zone FCFA (Europe…) : réglé par virement, en francs CFA. */}
+      {/* Hors zone FCFA (Rwanda, Europe…) : réglé en francs CFA. */}
       {outsideCfa && (
         <p className="-mt-2 mb-4 text-xs text-content-muted">
-          {tr('ui.SubscriptionPage.regleParVirementBancaireEn')}
+          {tr('ui.SubscriptionPage.regleEnFrancsCfa')}
           {target.xof ? ` : ${formatCurrency(target.xof, 'XOF')}` : ''}
           {getActiveCurrency() === 'EUR' ? tr('ui.SubscriptionPage.n1655957FcfaParite') : ' ; le montant dans votre devise est indicatif.'}
         </p>
@@ -765,7 +770,10 @@ function BillingPaymentModal({
               Payer avec Wave
             </Button>
           )}
-          {payInfo?.gateway !== false && !outsideCfa && (
+          {/* Passerelle proposée à tous, y compris hors zone FCFA (Rwanda…) :
+              le paiement part en francs CFA, la page GeniusPay montre les
+              moyens qu'elle accepte. */}
+          {payInfo?.gateway !== false && (
             <>
               {payInfo?.waveDirect && getActiveCurrency() === 'XOF' ? (
                 <Button
@@ -849,9 +857,9 @@ function BillingPaymentModal({
           {/* Virement bancaire direct sur le compte de l'éditeur : même principe
               que le Mobile Money ci-dessus. */}
           {target.kind === 'plan' && payInfo?.bank && (
-            <div className={!outsideCfa && (payInfo.gateway || payInfo.manual) ? 'mt-4 border-t pt-3' : ''}>
+            <div className={payInfo.gateway || (!outsideCfa && payInfo.manual) ? 'mt-4 border-t pt-3' : ''}>
               <p className="text-sm font-medium text-content">
-                {!outsideCfa && (payInfo.gateway || payInfo.manual) ? tr('ui.SubscriptionPage.ouPayerParVirementBancaire') : tr('ui.SubscriptionPage.payerParVirementBancaire')}
+                {payInfo.gateway || (!outsideCfa && payInfo.manual) ? tr('ui.SubscriptionPage.ouPayerParVirementBancaire') : tr('ui.SubscriptionPage.payerParVirementBancaire')}
               </p>
               <div className="mt-2 rounded-xl bg-surface-2 p-3 text-sm">
                 {payInfo.bank.bankName && (
@@ -885,7 +893,7 @@ function BillingPaymentModal({
               </div>
               <Button
                 className="mt-3 w-full"
-                variant={!outsideCfa && (payInfo.gateway || payInfo.manual) ? 'outline' : undefined}
+                variant={payInfo.gateway || (!outsideCfa && payInfo.manual) ? 'outline' : undefined}
                 loading={manualMut.isPending && manualMut.variables === 'BANK_TRANSFER'}
                 disabled={manualMut.isPending}
                 onClick={() => manualMut.mutate('BANK_TRANSFER')}
@@ -899,7 +907,7 @@ function BillingPaymentModal({
           )}
 
           {/* Rien n'est disponible : on le dit clairement au lieu d'échouer. */}
-          {payInfo && !payInfo.bank && (outsideCfa || (!payInfo.gateway && !payInfo.manual)) && (
+          {payInfo && !payInfo.bank && !payInfo.gateway && (outsideCfa || !payInfo.manual) && (
             <p className="rounded-xl bg-[color:var(--warning)]/10 p-3 text-sm text-content">
               {tr('ui.SubscriptionPage.lePaiementEnLigneN')}
             </p>

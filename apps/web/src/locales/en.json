@@ -3968,7 +3968,8 @@
       "retourInconnu": "Your payment is not confirmed yet. If you were charged, the subscription will be extended once it is confirmed. Otherwise, try again below.",
       "retourFermer": "Close",
       "redirectionPaiement": "Opening the payment page…",
-      "ouvrirPagePaiement": "Open the payment page"
+      "ouvrirPagePaiement": "Open the payment page",
+      "regleEnFrancsCfa": "Paid in CFA francs"
     },
     "UsersPage": {
       "utilisateurs": "Users",
