@@ -168,6 +168,10 @@ export function ConsolePaymentsPage({ onOpenInvoice }: { onOpenInvoice: (invoice
                       </td>
                       <td className="table-cell">
                         <Badge tone={meta.tone}>{meta.label}</Badge>
+                        {/* Raison d'un refus de la passerelle (GeniusPay…). */}
+                        {p.status === 'FAILED' && p.notes && (
+                          <p className="mt-1 max-w-xs whitespace-normal text-xs text-danger">{p.notes}</p>
+                        )}
                       </td>
                       <td className="table-cell text-right">
                         <DropdownMenu

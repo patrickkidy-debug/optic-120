@@ -565,6 +565,9 @@ async function initiateInvoicePayment(
     },
   });
 
+  // Refus de la passerelle : la raison est gardée sur le paiement (échoué)
+  // pour être lue dans la console fondateur (Paiements → Échoués). Sans elle,
+  // seul le client voyait le message, et le fondateur ne pouvait rien corriger.
   const result = await provider.initiatePayment({
     paymentId: payment.id,
     amount,
@@ -578,6 +581,19 @@ async function initiateInvoicePayment(
     saleNumber: invoice.number,
     returnUrl,
     productKey: plan ? `${plan.code}:${invoice.periodMonths}` : undefined,
+  }).catch(async (err: unknown) => {
+    const reason = err instanceof Error ? err.message : String(err);
+    await prisma.subscriptionPayment
+      .update({
+        where: { id: payment.id },
+        data: {
+          provider: provider.name,
+          status: PaymentStatus.FAILED,
+          notes: `Création du paiement refusée (${provider.name}) : ${reason}`.slice(0, 1000),
+        },
+      })
+      .catch((e) => logger.error({ err: e, paymentId: payment.id }, 'Échec non enregistré sur le paiement'));
+    throw err;
   });
 
   await prisma.subscriptionPayment.update({
