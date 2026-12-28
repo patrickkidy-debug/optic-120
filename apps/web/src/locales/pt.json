@@ -3961,7 +3961,14 @@
       "activerDesc": "Pague o período que preferir: o seu espaço abre assim que o pagamento for confirmado.",
       "reactiverDesc": "O seu período terminou. Pague o período que preferir: recupera o seu espaço e todos os seus dados assim que for confirmado.",
       "factureAnnulee": "Anulada",
-      "factureRemboursee": "Reembolsada"
+      "factureRemboursee": "Reembolsada",
+      "retourVerification": "A verificar o seu pagamento…",
+      "retourSucces": "Pagamento recebido. A sua assinatura foi prolongada.",
+      "retourEchec": "O pagamento não foi concluído (cancelado ou recusado). Tente novamente abaixo ou escolha outro meio.",
+      "retourInconnu": "O seu pagamento ainda não foi confirmado. Se foi cobrado, a assinatura será prolongada após a confirmação. Caso contrário, tente novamente abaixo.",
+      "retourFermer": "Fechar",
+      "redirectionPaiement": "A abrir a página de pagamento…",
+      "ouvrirPagePaiement": "Abrir a página de pagamento"
     },
     "UsersPage": {
       "utilisateurs": "Utilizadores",

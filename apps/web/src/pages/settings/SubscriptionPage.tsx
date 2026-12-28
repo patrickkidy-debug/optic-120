@@ -17,6 +17,7 @@ import {
   Store,
   Tag,
   Users,
+  XCircle,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { TEAM_WHATSAPP_DISPLAY, transferReceiptLink } from '../../lib/whatsapp';
@@ -200,6 +201,10 @@ export function SubscriptionPage() {
   // à l'inscription) : on reprend le suivi du paiement amorcé avant le départ
   // pour confirmer l'événement Purchase une fois le paiement validé.
   const resumedPurchase = useRef(false);
+  // Retour de la page de paiement : sans message, le client revenait sur
+  // cette même page (succès, échec ou annulation) et croyait que « rien ne
+  // s'était passé ». On affiche donc le résultat du paiement.
+  const [returnState, setReturnState] = useState<'checking' | 'success' | 'failed' | 'unknown' | null>(null);
   useEffect(() => {
     if (resumedPurchase.current) return;
     resumedPurchase.current = true;
@@ -213,6 +218,7 @@ export function SubscriptionPage() {
       return;
     }
     let attempts = 0;
+    setReturnState('checking');
     const iv = setInterval(async () => {
       attempts += 1;
       try {
@@ -225,12 +231,19 @@ export function SubscriptionPage() {
             `purchase_${pending.paymentId}`,
           );
           qc.invalidateQueries({ queryKey: ['subscription'] });
+          qc.invalidateQueries({ queryKey: ['invoices'] });
           setSuspended(false);
+          setReturnState('success');
           clearInterval(iv);
-        } else if (s.status === 'FAILED' || attempts >= 24) {
+        } else if (s.status === 'FAILED' || s.status === 'CANCELLED') {
+          setReturnState('failed');
+          clearInterval(iv);
+        } else if (attempts >= 24) {
+          setReturnState('unknown');
           clearInterval(iv);
         }
       } catch {
+        setReturnState('unknown');
         clearInterval(iv);
       }
     }, 2500);
@@ -346,6 +359,34 @@ export function SubscriptionPage() {
   return (
     <div>
       <PageHeader title={tr('ui.SubscriptionPage.abonnement')} subtitle={tr('ui.SubscriptionPage.votreOffreVotreConsommationEt')} />
+
+      {returnState && (
+        <div
+          role="status"
+          className={clsx(
+            'mb-6 flex items-start gap-3 rounded-xl p-4 text-sm font-medium',
+            returnState === 'success' && 'bg-success/10 text-success',
+            returnState === 'failed' && 'bg-danger/10 text-danger',
+            (returnState === 'checking' || returnState === 'unknown') && 'bg-surface-2 text-content',
+          )}
+        >
+          {returnState === 'checking' && <Loader2 className="mt-0.5 h-5 w-5 shrink-0 animate-spin text-primary" />}
+          {returnState === 'success' && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />}
+          {returnState === 'failed' && <XCircle className="mt-0.5 h-5 w-5 shrink-0" />}
+          {returnState === 'unknown' && <CalendarClock className="mt-0.5 h-5 w-5 shrink-0 text-warning" />}
+          <span className="flex-1">
+            {returnState === 'checking' && tr('ui.SubscriptionPage.retourVerification')}
+            {returnState === 'success' && tr('ui.SubscriptionPage.retourSucces')}
+            {returnState === 'failed' && tr('ui.SubscriptionPage.retourEchec')}
+            {returnState === 'unknown' && tr('ui.SubscriptionPage.retourInconnu')}
+          </span>
+          {returnState !== 'checking' && (
+            <button type="button" className="shrink-0 text-xs underline" onClick={() => setReturnState(null)}>
+              {tr('ui.SubscriptionPage.retourFermer')}
+            </button>
+          )}
+        </div>
+      )}
 
       {sub && (
         <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-5">
@@ -590,7 +631,10 @@ function BillingPaymentModal({
   onPaid: () => void;
 }) {
   const [paymentId, setPaymentId] = useState<string | null>(null);
-  const [phase, setPhase] = useState<'choose' | 'pending' | 'done' | 'manual'>('choose');
+  const [phase, setPhase] = useState<'choose' | 'pending' | 'done' | 'manual' | 'redirect'>('choose');
+  // Lien de la page de paiement : affiché en bouton si la redirection
+  // automatique ne part pas (navigateur intégré, appli installée…).
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [isSimulation, setIsSimulation] = useState(false);
   const purchaseTracked = useRef(false);
@@ -640,6 +684,8 @@ function BillingPaymentModal({
           PENDING_PURCHASE_KEY,
           JSON.stringify({ paymentId: res.paymentId, planName: target.label, amount: target.amount }),
         );
+        setCheckoutUrl(res.redirectUrl);
+        setPhase('redirect');
         window.location.href = res.redirectUrl;
         return;
       }
@@ -889,6 +935,19 @@ function BillingPaymentModal({
           <Button className="mt-5" onClick={onClose}>
             {tr('ui.SubscriptionPage.fermer')}
           </Button>
+        </div>
+      )}
+
+      {phase === 'redirect' && checkoutUrl && (
+        <div className="py-6 text-center">
+          <Loader2 className="mx-auto h-10 w-10 animate-spin text-primary" />
+          <p className="mt-3 text-sm text-content-muted">{tr('ui.SubscriptionPage.redirectionPaiement')}</p>
+          <a
+            href={checkoutUrl}
+            className="mt-4 inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-semibold text-white"
+          >
+            {tr('ui.SubscriptionPage.ouvrirPagePaiement')}
+          </a>
         </div>
       )}
 

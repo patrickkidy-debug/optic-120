@@ -3961,7 +3961,14 @@
       "activerDesc": "Réglez la durée de votre choix : votre espace s’ouvre dès la confirmation du paiement.",
       "reactiverDesc": "Votre période est terminée. Réglez la durée de votre choix : vous retrouvez votre espace et toutes vos données dès la confirmation.",
       "factureAnnulee": "Annulée",
-      "factureRemboursee": "Remboursée"
+      "factureRemboursee": "Remboursée",
+      "retourVerification": "Vérification de votre paiement…",
+      "retourSucces": "Paiement reçu. Votre abonnement est prolongé.",
+      "retourEchec": "Le paiement n'a pas abouti (annulé ou refusé). Réessayez ci-dessous ou choisissez un autre moyen.",
+      "retourInconnu": "Votre paiement n'est pas encore confirmé. S'il a été débité, l'abonnement sera prolongé dès la confirmation. Sinon, réessayez ci-dessous.",
+      "retourFermer": "Fermer",
+      "redirectionPaiement": "Ouverture de la page de paiement…",
+      "ouvrirPagePaiement": "Ouvrir la page de paiement"
     },
     "UsersPage": {
       "utilisateurs": "Utilisateurs",

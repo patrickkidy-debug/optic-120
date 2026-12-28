@@ -3961,7 +3961,14 @@
       "activerDesc": "Pay for the period of your choice: your workspace opens as soon as the payment is confirmed.",
       "reactiverDesc": "Your period has ended. Pay for the period of your choice: you get your workspace and all your data back as soon as it is confirmed.",
       "factureAnnulee": "Cancelled",
-      "factureRemboursee": "Refunded"
+      "factureRemboursee": "Refunded",
+      "retourVerification": "Checking your payment…",
+      "retourSucces": "Payment received. Your subscription is extended.",
+      "retourEchec": "The payment did not go through (cancelled or declined). Try again below or choose another method.",
+      "retourInconnu": "Your payment is not confirmed yet. If you were charged, the subscription will be extended once it is confirmed. Otherwise, try again below.",
+      "retourFermer": "Close",
+      "redirectionPaiement": "Opening the payment page…",
+      "ouvrirPagePaiement": "Open the payment page"
     },
     "UsersPage": {
       "utilisateurs": "Users",
