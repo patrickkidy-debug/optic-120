@@ -2102,7 +2102,8 @@
       "parMagasin": "Par magasin",
       "meilleursVendeurs": "Meilleurs vendeurs",
       "caBrutMois": "Brut",
-      "depensesMois": "Dépenses"
+      "depensesMois": "Dépenses",
+      "ventesDuMois": "Ventes du mois"
     },
     "LandingPage": {
       "moov": "Moov",

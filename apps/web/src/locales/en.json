@@ -2102,7 +2102,8 @@
       "parMagasin": "By store",
       "meilleursVendeurs": "Top sellers",
       "caBrutMois": "Gross",
-      "depensesMois": "Expenses"
+      "depensesMois": "Expenses",
+      "ventesDuMois": "Sales this month"
     },
     "LandingPage": {
       "moov": "Moov",

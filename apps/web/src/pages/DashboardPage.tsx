@@ -593,6 +593,11 @@ export function DashboardPage() {
           icon={ShoppingBag}
           label={t('dashboard.todaySales')}
           value={String(data.todaySalesCount)}
+          sub={
+            <>
+              {tr('ui.DashboardPage.ventesDuMois')} : <span className="font-semibold text-content">{data.monthSalesCount ?? 0}</span>
+            </>
+          }
           tone="accent"
           delta={pctDelta(data.todaySalesCount ?? 0, avgPrevDailySales)}
           deltaLabel={tr('ui.DashboardPage.vsMoy6j')}
