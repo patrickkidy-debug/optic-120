@@ -567,10 +567,10 @@ export function DashboardPage() {
 
       {/* KPI principaux */}
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-        <KpiCard icon={Banknote} label={`${t('dashboard.todayRevenueFull')} net`} value={<CurrencyDisplay amount={data.todayRevenue} />} tone="primary" />
+        <KpiCard icon={Banknote} label={t('dashboard.todayRevenueFull')} value={<CurrencyDisplay amount={data.todayRevenue} />} tone="primary" />
         <KpiCard
           icon={TrendingUp}
-          label={t('dashboard.monthRevenueFull')}
+          label={`${t('dashboard.monthRevenueFull')} net`}
           value={<CurrencyDisplay amount={data.monthRevenue} />}
           tone="success"
           delta={pctDelta(data.monthRevenue ?? 0, data.prevMonthToDateRevenue ?? 0)}

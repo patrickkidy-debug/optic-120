@@ -86,6 +86,8 @@ export async function getDashboard(tenantId: string, branchId?: string) {
     prevMonthPaidAgg,
     prevMonthInsAgg,
     opticalSettings,
+    monthExpensesAgg,
+    prevMonthExpensesAgg,
   ] = await Promise.all([
     // Part assurance : acquise a la vente (aucun Payment n'est cree pour elle).
     prisma.sale.aggregate({
@@ -197,6 +199,16 @@ export async function getDashboard(tenantId: string, branchId?: string) {
     }),
     // Objectif mensuel de CA fixé dans les réglages du cabinet (0 = masqué).
     getOpticalSettings(tenantId),
+    // Dépenses du mois (et du mois précédent au même avancement) : déduites
+    // du CA du mois affiché.
+    prisma.expense.aggregate({
+      where: { tenantId, ...branchFilter, date: { gte: startOfMonth() }, cancelledAt: null },
+      _sum: { amount: true },
+    }),
+    prisma.expense.aggregate({
+      where: { tenantId, ...branchFilter, date: { gte: startOfPrevMonth(), lt: sameMomentPrevMonth() }, cancelledAt: null },
+      _sum: { amount: true },
+    }),
   ]);
 
   // Série des 7 derniers jours (CA encaissé + nombre de ventes, pour le mini
@@ -246,12 +258,18 @@ export async function getDashboard(tenantId: string, branchId?: string) {
   const todayInsurance = Number(todayAgg._sum.insuranceAmount ?? 0);
   const monthInsurance = Number(monthAgg._sum.insuranceAmount ?? 0);
   const todayExpenses = Number(todayExpensesAgg._sum.amount ?? 0);
+  const monthExpenses = Number(monthExpensesAgg._sum.amount ?? 0);
+  const prevMonthExpenses = Number(prevMonthExpensesAgg._sum.amount ?? 0);
 
   return {
-    // Résultat net du jour : encaissements + part assurance - dépenses saisies.
-    todayRevenue: todayCollectedValue + todayInsurance - todayExpenses,
+    // CA du jour : encaissements + part assurance (les dépenses sont déduites
+    // du mois, pas du jour : un jour de grosse dépense n'affiche plus un CA négatif).
+    todayRevenue: todayCollectedValue + todayInsurance,
     todayExpenses,
-    monthRevenue: monthRevenueValue,
+    // CA net du mois : CA - dépenses du mois, jamais sous zéro.
+    monthRevenue: Math.max(0, monthRevenueValue - monthExpenses),
+    monthRevenueGross: monthRevenueValue,
+    monthExpenses,
     todayInsurance,
     monthInsurance,
     todayCollected: todayCollectedValue,
@@ -287,8 +305,10 @@ export async function getDashboard(tenantId: string, branchId?: string) {
     activeCustomers,
     activeCustomersPrev,
     // Mois précédent au même avancement (même formule que monthRevenue).
-    prevMonthToDateRevenue:
-      Number(prevMonthPaidAgg._sum.amount ?? 0) + Number(prevMonthInsAgg._sum.insuranceAmount ?? 0),
+    prevMonthToDateRevenue: Math.max(
+      0,
+      Number(prevMonthPaidAgg._sum.amount ?? 0) + Number(prevMonthInsAgg._sum.insuranceAmount ?? 0) - prevMonthExpenses,
+    ),
     monthlyTarget: opticalSettings.monthlyRevenueTarget,
   };
 }

@@ -789,9 +789,13 @@ export async function simulatePayment(paymentId: string, status: 'SUCCESS' | 'FA
 
 export interface DashboardData {
   todayRevenue: number;
-  /** Dépenses saisies aujourd'hui, déjà déduites de todayRevenue. */
+  /** Dépenses saisies aujourd'hui (affichées à part, non déduites du jour). */
   todayExpenses?: number;
+  /** CA du mois net des dépenses du mois, jamais négatif. */
   monthRevenue: number;
+  /** CA du mois avant dépenses. */
+  monthRevenueGross?: number;
+  monthExpenses?: number;
   /** Part prise en charge par les assurances (jour / mois). */
   todayInsurance?: number;
   monthInsurance?: number;
