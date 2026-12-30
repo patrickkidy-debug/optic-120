@@ -5,6 +5,7 @@ import {
   CalendarClock,
   CalendarDays,
   Download,
+  Eye,
   FileText,
   Glasses,
   History,
@@ -23,7 +24,7 @@ import {
 } from 'lucide-react';
 import { ageFromBirthDate } from '@oculo/shared-types';
 import { getCustomer, updateCustomer, type CustomerDetail } from '../../../features/optique/api';
-import { PrescriptionForm } from '../../../features/optique/PrescriptionForm';
+import { PrescriptionForm, type RxKind } from '../../../features/optique/PrescriptionForm';
 import { printClientDossier } from '../../../features/optique/clientDossierDocument';
 import type { CompanyInfo } from '../../../features/optique/saleDocument';
 import { createPatientFromCustomer } from '../../../features/clinic/api';
@@ -88,8 +89,11 @@ function buildTimeline(c: CustomerDetail): TimelineEvent[] {
     ev.push({
       at: p.date,
       kind: 'rx',
-      title: tr('crm.tlRx'),
-      detail: [p.lensType, p.prescriberName && `${tr('crm.prescriber')} ${p.prescriberName}`].filter(Boolean).join(' · ') || undefined,
+      title: p.kind === 'BILAN' ? tr('crm.tlBilan') : tr('crm.tlRx'),
+      detail:
+        [p.lensType, p.prescriberName && `${p.kind === 'BILAN' ? tr('crm.doneBy') : tr('crm.prescriber')} ${p.prescriberName}`]
+          .filter(Boolean)
+          .join(' · ') || undefined,
     });
   }
   for (const o of c.lensOrders) ev.push({ at: o.createdAt, kind: 'lens', title: tr('crm.tlLens', { n: o.number }), detail: o.description ?? undefined });
@@ -133,7 +137,8 @@ export function PatientProfile({
   const canConsult = usePermission('clinic.consultations.view');
   const canAppoint = usePermission('clinic.appointments.view');
   const [tab, setTab] = useState<ProfileTab>(initialTab);
-  const [addingRx, setAddingRx] = useState(startAddingRx);
+  /** Fiche en cours de création : ordonnance ophtalmo ou bilan de test de vue. */
+  const [addingRx, setAddingRx] = useState<RxKind | null>(startAddingRx ? 'ORDONNANCE' : null);
   const [waOpen, setWaOpen] = useState(false);
   const [editingRx, setEditingRx] = useState<CustomerDetail['prescriptions'][number] | null>(null);
 
@@ -267,10 +272,24 @@ export function PatientProfile({
                     className="h-9 px-3 text-sm"
                     onClick={() => {
                       setTab('prescriptions');
-                      setAddingRx(true);
+                      setEditingRx(null);
+                      setAddingRx('ORDONNANCE');
                     }}
                   >
                     <Glasses className="h-4 w-4" /> {tr('crm.newRx')}
+                  </Button>
+                )}
+                {canRx && (
+                  <Button
+                    variant="outline"
+                    className="h-9 px-3 text-sm"
+                    onClick={() => {
+                      setTab('prescriptions');
+                      setEditingRx(null);
+                      setAddingRx('BILAN');
+                    }}
+                  >
+                    <Eye className="h-4 w-4" /> {tr('crm.newBilan')}
                   </Button>
                 )}
                 {canSell && (
@@ -349,23 +368,30 @@ export function PatientProfile({
               {tab === 'prescriptions' && (
                 <div className="space-y-4">
                   {canRx && !addingRx && !editingRx && (
-                    <Button onClick={() => setAddingRx(true)}>
-                      <Plus className="h-4 w-4" /> {tr('crm.newRx')}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <Button onClick={() => setAddingRx('ORDONNANCE')}>
+                        <Plus className="h-4 w-4" /> {tr('crm.newRx')}
+                      </Button>
+                      <Button variant="outline" onClick={() => setAddingRx('BILAN')}>
+                        <Eye className="h-4 w-4" /> {tr('crm.newBilan')}
+                      </Button>
+                    </div>
                   )}
                   {(addingRx || editingRx) && (
                     <PrescriptionForm
+                      key={editingRx?.id ?? addingRx ?? ''}
                       customerId={customerId}
                       prescription={editingRx ?? undefined}
+                      kind={addingRx ?? undefined}
                       onClose={() => {
-                        setAddingRx(false);
+                        setAddingRx(null);
                         setEditingRx(null);
                       }}
                       onSaved={() => {
                         void qc.invalidateQueries({ queryKey: ['customer', customerId] });
                         void qc.invalidateQueries({ queryKey: ['customer-directory'] });
                         toast.success(tr('crm.toastRxSaved'));
-                        setAddingRx(false);
+                        setAddingRx(null);
                         setEditingRx(null);
                       }}
                     />
@@ -381,7 +407,10 @@ export function PatientProfile({
                           patient={{ firstName: c.firstName, lastName: c.lastName, phone: c.phone }}
                           company={company}
                           canEdit={canRx}
-                          onEdit={() => setEditingRx(p)}
+                          onEdit={() => {
+                            setAddingRx(null);
+                            setEditingRx(p);
+                          }}
                         />
                       </div>
                     ))

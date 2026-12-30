@@ -10,7 +10,15 @@ import { apiErrorMessage } from '../../lib/api';
 import { fileToResizedDataUrl, uploadImageToSupabase } from '../../lib/image';
 import { Button, Field, Modal } from '../../components/ui';
 import { tr } from '../../lib/tr';
-import { useBeta, VISION_TYPES } from '../../lib/beta';
+import { VISION_TYPES } from '../../lib/beta';
+
+/** ORDONNANCE : apportée par le client (ophtalmologiste). BILAN : test de vue fait en magasin. */
+export type RxKind = 'ORDONNANCE' | 'BILAN';
+
+/** Type d'une fiche existante (les anciennes fiches, sans type, sont des ordonnances). */
+export function rxKindOf(rx: { kind?: string | null }): RxKind {
+  return rx.kind === 'BILAN' ? 'BILAN' : 'ORDONNANCE';
+}
 
 /**
  * Saisie d'une ordonnance optique, rattachée à un client. Partagée par la
@@ -24,6 +32,7 @@ export function PrescriptionForm({
   onClose,
   onSaved,
   title,
+  kind,
 }: {
   customerId: string;
   /** Ordonnance existante à modifier. Absent = création d'une nouvelle ordonnance. */
@@ -31,9 +40,13 @@ export function PrescriptionForm({
   onClose: () => void;
   onSaved: (rx: Prescription) => void;
   title?: string;
+  /** Type à créer (ignoré en modification : on garde celui de la fiche). Défaut : ordonnance. */
+  kind?: RxKind;
 }) {
   const isEdit = Boolean(prescription);
-  const beta = useBeta();
+  const rxKind: RxKind = prescription ? rxKindOf(prescription) : (kind ?? 'ORDONNANCE');
+  const isBilan = rxKind === 'BILAN';
+  const me = useAuthStore((s) => s.user);
   const [error, setError] = useState('');
   const pricing = useAuthStore((s) => s.user?.tenantLensPricing) ?? DEFAULT_LENS_PRICING;
   const [lensOther, setLensOther] = useState(
@@ -77,15 +90,22 @@ export function PrescriptionForm({
           ogFarPd: prescription.ogFarPd ?? undefined,
           odAcuity: prescription.odAcuity ?? undefined,
           ogAcuity: prescription.ogAcuity ?? undefined,
+          odAcuitySc: prescription.odAcuitySc ?? undefined,
+          ogAcuitySc: prescription.ogAcuitySc ?? undefined,
+          date: prescription.date ? prescription.date.slice(0, 10) : undefined,
           notes: prescription.notes ?? undefined,
         }
-      : undefined,
+      : {
+          date: new Date().toISOString().slice(0, 10),
+          // Bilan : l'opticien connecté est proposé comme auteur du test.
+          prescriberName: isBilan && me ? `${me.firstName} ${me.lastName}`.trim() : undefined,
+        },
   });
   const mut = useMutation({
     mutationFn: (v: PrescriptionCreateInput) =>
       isEdit
-        ? updatePrescription(customerId, prescription!.id, { ...v, photoUrl: photoUrl || undefined })
-        : createPrescription(customerId, { ...v, photoUrl: photoUrl || undefined }),
+        ? updatePrescription(customerId, prescription!.id, { ...v, kind: rxKind, photoUrl: photoUrl || undefined })
+        : createPrescription(customerId, { ...v, kind: rxKind, photoUrl: photoUrl || undefined }),
     onSuccess: onSaved,
     onError: (e) => setError(apiErrorMessage(e)),
   });
@@ -109,17 +129,53 @@ export function PrescriptionForm({
   return (
     <form
       onSubmit={handleSubmit((v) => mut.mutate(v))}
-      className="space-y-3 rounded-xl border border-primary/30 bg-primary-soft/40 p-4"
+      className={
+        isBilan
+          ? 'space-y-3 rounded-xl border border-success/40 bg-success/5 p-4'
+          : 'space-y-3 rounded-xl border border-primary/30 bg-primary-soft/40 p-4'
+      }
     >
-      <h4 className="flex items-center gap-2 font-semibold text-content">
-        <Glasses className="h-4 w-4 text-primary" />{' '}
-        {title ?? (isEdit ? tr('ui.PrescriptionForm.modifierLOrdonnanceOptique') : tr('ui.PrescriptionForm.nouvelleOrdonnanceOptique'))}
-      </h4>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="flex items-center gap-2 font-semibold text-content">
+          {isBilan ? <Eye className="h-4 w-4 text-success" /> : <Glasses className="h-4 w-4 text-primary" />}{' '}
+          {title ??
+            (isBilan
+              ? isEdit
+                ? tr('ui.PrescriptionForm.modifierLeBilan')
+                : tr('ui.PrescriptionForm.nouveauBilan')
+              : isEdit
+                ? tr('ui.PrescriptionForm.modifierLOrdonnanceOptique')
+                : tr('ui.PrescriptionForm.nouvelleOrdonnanceOptique'))}
+        </h4>
+        <span className={isBilan ? 'badge bg-success/15 text-success' : 'badge bg-primary-soft text-primary'}>
+          {isBilan ? tr('ui.PrescriptionForm.badgeBilan') : tr('ui.PrescriptionForm.badgeOrdonnance')}
+        </span>
+      </div>
+      <p className="text-xs text-content-muted">
+        {isBilan ? tr('ui.PrescriptionForm.aideBilan') : tr('ui.PrescriptionForm.aideOrdonnance')}
+      </p>
 
-      {/* Upload Scan / Photo de l'ordonnance papier */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Field label={isBilan ? tr('ui.PrescriptionForm.dateDuTest') : tr('ui.PrescriptionForm.dateDeLOrdonnance')}>
+          <input type="date" className="input" {...register('date')} />
+        </Field>
+        <Field label={isBilan ? tr('ui.PrescriptionForm.realisePar') : tr('ui.PrescriptionForm.ophtalmologiste')}>
+          <input className="input" placeholder={isBilan ? '' : 'Dr …'} {...register('prescriberName')} />
+        </Field>
+        <Field label={tr('ui.PrescriptionForm.typeDeVision')}>
+          <select className="input" {...register('visionType')}>
+            <option value="">{tr('ui.PrescriptionForm.choisir')}</option>
+            {VISION_TYPES.map((v) => (
+              <option key={v.value} value={v.value}>{v.label}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      {/* Upload Scan / Photo du document papier */}
       <div className="rounded-xl border border-dashed border-primary/40 bg-surface/80 p-3">
         <p className="mb-2 text-xs font-semibold text-content">
-          {tr('ui.PrescriptionForm.scanPhotoDeLOrdonnance')}
+          {isBilan ? tr('ui.PrescriptionForm.photoDuBilan') : tr('ui.PrescriptionForm.scanPhotoDeLOrdonnance')}
         </p>
 
         <input
@@ -251,49 +307,44 @@ export function PrescriptionForm({
             </select>
           )}
         </Field>
-        <Field label={tr('ui.PrescriptionForm.prescripteur')}><input className="input" {...register('prescriberName')} /></Field>
       </div>
 
-      {/* Ordonnance détaillée (bêta) : type de vision, prismes, écarts de loin, acuité. */}
-      {beta && (
-        <div className="space-y-3 rounded-xl border border-line bg-surface-2/40 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-content">Ordonnance détaillée</span>
-            <select className="input w-auto py-1.5 text-sm" {...register('visionType')}>
-              <option value="">Type de vision…</option>
-              {VISION_TYPES.map((v) => (
-                <option key={v.value} value={v.value}>{v.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px]">
-              <thead>
-                <tr className="text-[11px] uppercase text-content-faint">
-                  <th className="px-1 pb-1 text-left font-semibold">Œil</th>
-                  <th className="px-1 pb-1 font-semibold">Prisme 1</th>
-                  <th className="px-1 pb-1 font-semibold">Base / axe 1</th>
-                  <th className="px-1 pb-1 font-semibold">Prisme 2</th>
-                  <th className="px-1 pb-1 font-semibold">Base / axe 2</th>
-                  <th className="px-1 pb-1 font-semibold">Acuité</th>
+      {/* Acuité visuelle et prismes : toujours visibles, pour une fiche complète. */}
+      <div className="space-y-2 rounded-xl border border-line bg-surface-2/40 p-3">
+        <span className="text-sm font-semibold text-content">{tr('ui.PrescriptionForm.acuiteEtPrismes')}</span>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[640px]">
+            <thead>
+              <tr className="text-[11px] uppercase text-content-faint">
+                <th className="px-1 pb-1 text-left font-semibold">Œil</th>
+                {isBilan && <th className="px-1 pb-1 font-semibold">{tr('ui.PrescriptionForm.avSansCorrection')}</th>}
+                <th className="px-1 pb-1 font-semibold">
+                  {isBilan ? tr('ui.PrescriptionForm.avAvecCorrection') : tr('ui.PrescriptionForm.acuite')}
+                </th>
+                <th className="px-1 pb-1 font-semibold">{tr('ui.PrescriptionForm.prisme1')}</th>
+                <th className="px-1 pb-1 font-semibold">{tr('ui.PrescriptionForm.base1')}</th>
+                <th className="px-1 pb-1 font-semibold">{tr('ui.PrescriptionForm.prisme2')}</th>
+                <th className="px-1 pb-1 font-semibold">{tr('ui.PrescriptionForm.base2')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(['od', 'og'] as const).map((eye) => (
+                <tr key={eye}>
+                  <td className="pr-2 font-semibold text-content">{eye.toUpperCase()}</td>
+                  {isBilan && (
+                    <td className="px-1"><input className={cell} placeholder="3/10" {...register(`${eye}AcuitySc`)} /></td>
+                  )}
+                  <td className="px-1"><input className={cell} placeholder="10/10" {...register(`${eye}Acuity`)} /></td>
+                  <td className="px-1"><input className={cell} placeholder="0.50" {...register(`${eye}Prism1`)} /></td>
+                  <td className="px-1"><input className={cell} placeholder="BI / 90°" {...register(`${eye}Prism1Base`)} /></td>
+                  <td className="px-1"><input className={cell} placeholder="0.50" {...register(`${eye}Prism2`)} /></td>
+                  <td className="px-1"><input className={cell} placeholder="BH / 0°" {...register(`${eye}Prism2Base`)} /></td>
                 </tr>
-              </thead>
-              <tbody>
-                {(['od', 'og'] as const).map((eye) => (
-                  <tr key={eye}>
-                    <td className="pr-2 font-semibold text-content">{eye.toUpperCase()}</td>
-                    <td className="px-1"><input className={cell} placeholder="0.50" {...register(`${eye}Prism1`)} /></td>
-                    <td className="px-1"><input className={cell} placeholder="BI / 90°" {...register(`${eye}Prism1Base`)} /></td>
-                    <td className="px-1"><input className={cell} placeholder="0.50" {...register(`${eye}Prism2`)} /></td>
-                    <td className="px-1"><input className={cell} placeholder="BH / 0°" {...register(`${eye}Prism2Base`)} /></td>
-                    <td className="px-1"><input className={cell} placeholder="10/10" {...register(`${eye}Acuity`)} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </table>
         </div>
-      )}
+      </div>
 
       {/* Mesures avancées de montage */}
       <details className="rounded-xl border border-line bg-surface-2/40 px-3 py-2">
@@ -316,7 +367,11 @@ export function PrescriptionForm({
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>{tr('ui.PrescriptionForm.annuler')}</Button>
         <Button type="submit" loading={mut.isPending}>
-          {isEdit ? tr('ui.PrescriptionForm.enregistrerLesModifications') : tr('ui.PrescriptionForm.enregistrerLOrdonnance')}
+          {isEdit
+            ? tr('ui.PrescriptionForm.enregistrerLesModifications')
+            : isBilan
+              ? tr('ui.PrescriptionForm.enregistrerLeBilan')
+              : tr('ui.PrescriptionForm.enregistrerLOrdonnance')}
         </Button>
       </div>
 

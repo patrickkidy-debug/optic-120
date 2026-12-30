@@ -1512,7 +1512,18 @@
       "ecartPupillaire": "Distância pupilar:",
       "prescripteur": "Prescritor:",
       "ordonnancePapierAgrandie": "Receita em papel ampliada",
-      "epLoinMono": "DP longe: OD {{od}} / OE {{og}} mm"
+      "epLoinMono": "DP longe: OD {{od}} / OE {{og}} mm",
+      "avSc": "AV sem corr.",
+      "avCc": "AV com corr.",
+      "av": "AV",
+      "prisme": "Prisma",
+      "hauteur": "Altura",
+      "epPres": "DP perto",
+      "badgeBilan": "Exame de vista",
+      "badgeOrdonnance": "Receita do oftalmologista",
+      "vertex": "Vértice",
+      "pantoscopique": "Pantoscópico",
+      "realisePar": "Feito por"
     },
     "FrameCatalog": {
       "disponible": "Disponível",
@@ -1672,7 +1683,28 @@
       "enregistrerLOrdonnance": "Guardar receita",
       "ordonnancePapierAgrandie": "Receita em papel ampliada",
       "epLoinOdMm": "DP longe OD (mm)",
-      "epLoinOgMm": "DP longe OE (mm)"
+      "epLoinOgMm": "DP longe OE (mm)",
+      "modifierLeBilan": "Editar o exame de vista",
+      "nouveauBilan": "Novo exame de vista",
+      "badgeBilan": "Exame de vista",
+      "badgeOrdonnance": "Receita do oftalmologista",
+      "aideBilan": "Valores medidos na loja pelo óptico durante o exame.",
+      "aideOrdonnance": "Valores copiados da receita trazida pelo cliente (do oftalmologista).",
+      "dateDuTest": "Data do exame",
+      "dateDeLOrdonnance": "Data da receita",
+      "realisePar": "Exame feito por (óptico)",
+      "ophtalmologiste": "Oftalmologista (prescritor)",
+      "typeDeVision": "Tipo de visão",
+      "photoDuBilan": "Foto da ficha do exame (opcional)",
+      "acuiteEtPrismes": "Acuidade visual e prismas",
+      "avSansCorrection": "AV sem corr.",
+      "avAvecCorrection": "AV com corr.",
+      "acuite": "Acuidade",
+      "prisme1": "Prisma 1",
+      "base1": "Base / eixo 1",
+      "prisme2": "Prisma 2",
+      "base2": "Base / eixo 2",
+      "enregistrerLeBilan": "Guardar o exame"
     },
     "BrandSplash": {
       "chargementDeVotreEspace": "A carregar o seu espaço…"
@@ -4791,7 +4823,13 @@
     "eyeOd": "olho direito (OD)",
     "eyeOg": "olho esquerdo (OE)",
     "vatRate": "IVA ({{rate}} %)",
-    "farPdMono": "DP longe: OD {{od}} / OE {{og}} mm"
+    "farPdMono": "DP longe: OD {{od}} / OE {{og}} mm",
+    "prism": "Prisma",
+    "avSc": "AV sem correção",
+    "avCc": "AV com correção",
+    "av": "Acuidade",
+    "visionTest": "EXAME DE VISTA",
+    "doneBy": "Feito por"
   },
   "crm": {
     "title": "Clientes",
@@ -4958,7 +4996,10 @@
     "importBadFile": "Ficheiro ilegível. Use um ficheiro Excel ou CSV.",
     "importLineError": "Linha {{line}}: {{msg}}",
     "close": "Fechar",
-    "fileButton": "Processo"
+    "fileButton": "Processo",
+    "tlBilan": "Exame de vista",
+    "doneBy": "Feito por",
+    "newBilan": "Exame de vista"
   },
   "cashHistory": {
     "title": "Histórico de sessões",

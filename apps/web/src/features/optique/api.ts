@@ -311,6 +311,11 @@ export interface Prescription {
   ogFarPd?: string | null;
   odAcuity?: string | null;
   ogAcuity?: string | null;
+  /** ORDONNANCE (ophtalmologiste) ou BILAN (test de vue fait par l'opticien). Null = ordonnance. */
+  kind?: string | null;
+  /** Acuité sans correction (bilan de vue). */
+  odAcuitySc?: string | null;
+  ogAcuitySc?: string | null;
   /** Fin de validité de l'ordonnance (null = non renseignée). */
   expiresAt?: string | null;
   /** Photo / scan d'ordonnance papier (data URL). */

@@ -1512,7 +1512,18 @@
       "ecartPupillaire": "Pupillary distance:",
       "prescripteur": "Prescriber:",
       "ordonnancePapierAgrandie": "Enlarged paper prescription",
-      "epLoinMono": "Far PD: R {{od}} / L {{og}} mm"
+      "epLoinMono": "Far PD: R {{od}} / L {{og}} mm",
+      "avSc": "VA uncorr.",
+      "avCc": "VA corr.",
+      "av": "VA",
+      "prisme": "Prism",
+      "hauteur": "Height",
+      "epPres": "Near PD",
+      "badgeBilan": "Eye test report",
+      "badgeOrdonnance": "Ophthalmologist prescription",
+      "vertex": "Vertex",
+      "pantoscopique": "Pantoscopic",
+      "realisePar": "Done by"
     },
     "FrameCatalog": {
       "disponible": "Available",
@@ -1672,7 +1683,28 @@
       "enregistrerLOrdonnance": "Save prescription",
       "ordonnancePapierAgrandie": "Enlarged paper prescription",
       "epLoinOdMm": "Far PD right (mm)",
-      "epLoinOgMm": "Far PD left (mm)"
+      "epLoinOgMm": "Far PD left (mm)",
+      "modifierLeBilan": "Edit eye test report",
+      "nouveauBilan": "New eye test report",
+      "badgeBilan": "Eye test report",
+      "badgeOrdonnance": "Ophthalmologist prescription",
+      "aideBilan": "Values measured in store by the optician during the eye test.",
+      "aideOrdonnance": "Values copied from the prescription the customer brought (from the ophthalmologist).",
+      "dateDuTest": "Test date",
+      "dateDeLOrdonnance": "Prescription date",
+      "realisePar": "Test done by (optician)",
+      "ophtalmologiste": "Ophthalmologist (prescriber)",
+      "typeDeVision": "Vision type",
+      "photoDuBilan": "Photo of the test sheet (optional)",
+      "acuiteEtPrismes": "Visual acuity and prisms",
+      "avSansCorrection": "VA uncorrected",
+      "avAvecCorrection": "VA corrected",
+      "acuite": "Acuity",
+      "prisme1": "Prism 1",
+      "base1": "Base / axis 1",
+      "prisme2": "Prism 2",
+      "base2": "Base / axis 2",
+      "enregistrerLeBilan": "Save the report"
     },
     "BrandSplash": {
       "chargementDeVotreEspace": "Loading your workspace…"
@@ -4791,7 +4823,13 @@
     "eyeOd": "right eye (OD)",
     "eyeOg": "left eye (OS)",
     "vatRate": "VAT ({{rate}} %)",
-    "farPdMono": "Far PD: R {{od}} / L {{og}} mm"
+    "farPdMono": "Far PD: R {{od}} / L {{og}} mm",
+    "prism": "Prism",
+    "avSc": "VA uncorrected",
+    "avCc": "VA corrected",
+    "av": "Acuity",
+    "visionTest": "EYE TEST",
+    "doneBy": "Done by"
   },
   "crm": {
     "title": "Customers",
@@ -4958,7 +4996,10 @@
     "importBadFile": "Unreadable file. Use an Excel or CSV file.",
     "importLineError": "Row {{line}}: {{msg}}",
     "close": "Close",
-    "fileButton": "File"
+    "fileButton": "File",
+    "tlBilan": "Eye test report",
+    "doneBy": "Done by",
+    "newBilan": "Eye test report"
   },
   "cashHistory": {
     "title": "Session history",

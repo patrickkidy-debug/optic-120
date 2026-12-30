@@ -62,6 +62,23 @@ export function buildPrescriptionHtml(
       <td style="padding:10px 12px;border-bottom:1px solid #e2e8f0;text-align:center;">${esc(add ?? '—')}</td>
     </tr>`;
 
+  const isBilan = rx.kind === 'BILAN';
+  // Acuité et prismes par œil (bilan de vue surtout, ordonnance si renseignés).
+  const eyeDetail = (eye: 'od' | 'og') => {
+    const r = rx as unknown as Record<string, string | null | undefined>;
+    const prism = (n: 1 | 2) => (r[`${eye}Prism${n}`] ? `${tr('doc.prism')} ${esc(r[`${eye}Prism${n}`])}${r[`${eye}Prism${n}Base`] ? ` ${esc(r[`${eye}Prism${n}Base`])}` : ''}` : '');
+    return [
+      isBilan && r[`${eye}AcuitySc`] ? `${tr('doc.avSc')} ${esc(r[`${eye}AcuitySc`])}` : '',
+      r[`${eye}Acuity`] ? `${isBilan ? tr('doc.avCc') : tr('doc.av')} ${esc(r[`${eye}Acuity`])}` : '',
+      prism(1),
+      prism(2),
+    ].filter(Boolean).join(' · ');
+  };
+  const detailLines = [
+    eyeDetail('od') ? `<div><b>${tr('doc.odRight')}</b> · ${eyeDetail('od')}</div>` : '',
+    eyeDetail('og') ? `<div><b>${tr('doc.ogLeft')}</b> · ${eyeDetail('og')}</div>` : '',
+  ].join('');
+
   const extras = [
     rx.pupillaryDistance ? tr('doc.pd', { value: esc(rx.pupillaryDistance) }) : '',
     (() => { const m = monoFarPd(rx); return m.od || m.og ? tr('doc.farPdMono', { od: esc(m.od ?? '—'), og: esc(m.og ?? '—') }) : ''; })(),
@@ -92,7 +109,7 @@ export function buildPrescriptionHtml(
         ${contactLine ? `<div style="font-size:12px;color:#64748b;">${contactLine}</div>` : ''}
       </div>
       <div style="text-align:right;">
-        <div style="font-size:26px;font-weight:800;letter-spacing:1px;color:${accent};">${tr('doc.prescription')}</div>
+        <div style="font-size:26px;font-weight:800;letter-spacing:1px;color:${accent};">${isBilan ? tr('doc.visionTest') : tr('doc.prescription')}</div>
         <div style="font-size:12px;color:#64748b;">${tr('doc.date', { value: frDate(rx.date) })}</div>
       </div>
     </div>
@@ -119,6 +136,7 @@ export function buildPrescriptionHtml(
       </tbody>
     </table>
 
+    ${detailLines ? `<div style="margin-top:14px;font-size:13px;color:#334155;line-height:1.6;">${detailLines}</div>` : ''}
     ${extras ? `<div style="margin-top:14px;font-size:13px;color:#334155;">${extras}</div>` : ''}
     ${rx.notes ? `<div style="margin-top:10px;font-size:13px;color:#334155;"><b>${tr('doc.notes')}</b> ${esc(rx.notes)}</div>` : ''}
 
@@ -126,7 +144,7 @@ export function buildPrescriptionHtml(
       <div style="font-size:12px;color:#94a3b8;">${esc(company.name)}</div>
       <div style="text-align:center;">
         <div style="width:200px;border-top:1px solid #94a3b8;padding-top:6px;font-size:12px;color:#64748b;">
-          ${rx.prescriberName ? esc(rx.prescriberName) : tr('doc.stampSignature')}
+          ${isBilan ? `${tr('doc.doneBy')} ` : ''}${rx.prescriberName ? esc(rx.prescriberName) : tr('doc.stampSignature')}
         </div>
       </div>
     </div>

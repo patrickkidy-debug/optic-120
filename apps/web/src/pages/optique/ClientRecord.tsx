@@ -34,6 +34,7 @@ import { formatDate, formatCurrency } from '../../lib/format';
 import { Modal, Button, Badge, PageLoader } from '../../components/ui';
 import { tr } from '../../lib/tr';
 import { saleStatusLabel } from '../../lib/labels';
+import { VISION_TYPES } from '../../lib/beta';
 
 const SALE_TYPE_LABEL: Record<string, string> = { get SALE() { return tr('ui.ClientRecord.vente'); }, get QUOTE() { return tr('ui.ClientRecord.devis'); }, get RETURN() { return tr('ui.ClientRecord.retour'); } };
 
@@ -359,12 +360,32 @@ export function PrescriptionCard({
   onEdit: () => void;
 }) {
   const [zoom, setZoom] = useState(false);
+  const isBilan = rx.kind === 'BILAN';
+  const vision = VISION_TYPES.find((v) => v.value === rx.visionType)?.label;
+  const prism = (p?: string | null, b?: string | null) => (p ? `${p}${b ? ` ${b}` : ''}` : null);
+  const eyeExtra = (eye: 'od' | 'og') => {
+    const r = rx as unknown as Record<string, string | null | undefined>;
+    return [
+      isBilan && r[`${eye}AcuitySc`] ? `${tr('ui.ClientRecord.avSc')} ${r[`${eye}AcuitySc`]}` : null,
+      r[`${eye}Acuity`] ? `${isBilan ? tr('ui.ClientRecord.avCc') : tr('ui.ClientRecord.av')} ${r[`${eye}Acuity`]}` : null,
+      prism(r[`${eye}Prism1`], r[`${eye}Prism1Base`]) && `${tr('ui.ClientRecord.prisme')} ${prism(r[`${eye}Prism1`], r[`${eye}Prism1Base`])}`,
+      prism(r[`${eye}Prism2`], r[`${eye}Prism2Base`]) && `${tr('ui.ClientRecord.prisme')} ${prism(r[`${eye}Prism2`], r[`${eye}Prism2Base`])}`,
+      r[`${eye}Height`] ? `${tr('ui.ClientRecord.hauteur')} ${r[`${eye}Height`]} mm` : null,
+      r[`${eye}NearPd`] ? `${tr('ui.ClientRecord.epPres')} ${r[`${eye}NearPd`]} mm` : null,
+    ].filter(Boolean);
+  };
+  const odExtra = eyeExtra('od');
+  const ogExtra = eyeExtra('og');
 
   return (
-    <div className="rounded-xl border p-3">
+    <div className={isBilan ? 'rounded-xl border border-success/40 p-3' : 'rounded-xl border p-3'}>
       <div className="mb-2 flex items-center justify-between">
         <div className="flex flex-wrap items-center gap-2">
+          <Badge tone={isBilan ? 'success' : 'info'}>
+            {isBilan ? tr('ui.ClientRecord.badgeBilan') : tr('ui.ClientRecord.badgeOrdonnance')}
+          </Badge>
           <span className="text-sm font-medium text-content">{formatDate(rx.date)}</span>
+          {vision && <span className="text-xs text-content-muted">· {vision}</span>}
           {/* Validité : une ordonnance périmée doit être refaite avant de
               commander des verres — on l'annonce clairement. */}
           {rx.expiresAt &&
@@ -377,7 +398,7 @@ export function PrescriptionCard({
             ))}
         </div>
         <div className="flex items-center gap-2">
-          {rx.lensType && <Badge tone="info">{rx.lensType}</Badge>}
+          {rx.lensType && <Badge tone="neutral">{rx.lensType}</Badge>}
           {canEdit && (
             <button
               onClick={onEdit}
@@ -449,12 +470,24 @@ export function PrescriptionCard({
           </tr>
         </tbody>
       </table>
+      {(odExtra.length > 0 || ogExtra.length > 0) && (
+        <div className="mt-2 space-y-0.5 text-xs text-content-muted">
+          {odExtra.length > 0 && <p><b className="text-content">OD</b> · {odExtra.join(' · ')}</p>}
+          {ogExtra.length > 0 && <p><b className="text-content">OG</b> · {ogExtra.join(' · ')}</p>}
+        </div>
+      )}
       <div className="mt-2 flex flex-wrap gap-x-4 text-xs text-content-faint">
         {rx.pupillaryDistance && <span>{tr('ui.ClientRecord.ecartPupillaire')} {rx.pupillaryDistance} mm</span>}
         {(rx.odFarPd || rx.ogFarPd) && (
           <span>{tr('ui.ClientRecord.epLoinMono', { od: rx.odFarPd ?? '—', og: rx.ogFarPd ?? '—' })}</span>
         )}
-        {rx.prescriberName && <span>{tr('ui.ClientRecord.prescripteur')} {rx.prescriberName}</span>}
+        {rx.vertex && <span>{tr('ui.ClientRecord.vertex')} {rx.vertex} mm</span>}
+        {rx.pantoTilt && <span>{tr('ui.ClientRecord.pantoscopique')} {rx.pantoTilt}°</span>}
+        {rx.prescriberName && (
+          <span>
+            {isBilan ? tr('ui.ClientRecord.realisePar') : tr('ui.ClientRecord.prescripteur')} {rx.prescriberName}
+          </span>
+        )}
       </div>
       {rx.notes && <p className="mt-1 text-xs text-content-muted">{rx.notes}</p>}
 

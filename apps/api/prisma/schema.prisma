@@ -671,6 +671,11 @@ model OpticalPrescription {
   ogFarPd           String? // écart pupillaire de loin OG (mm)
   odAcuity          String? // acuité visuelle OD (ex. 10/10)
   ogAcuity          String?
+  /// ORDONNANCE (apportée par le client, faite chez l'ophtalmologiste) ou
+  /// BILAN (test de vue réalisé en magasin par l'opticien).
+  kind              String?   @default("ORDONNANCE")
+  odAcuitySc        String? // acuité OD sans correction (bilan de vue)
+  ogAcuitySc        String? // acuité OG sans correction (bilan de vue)
   /// Fin de validité de l'ordonnance (calculée à la création depuis les
   /// réglages de l'établissement, modifiable). Pilote les relances.
   expiresAt         DateTime?

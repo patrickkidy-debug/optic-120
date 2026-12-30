@@ -1332,6 +1332,11 @@ export const prescriptionCreateSchema = z.object({
   ogFarPd: opt,
   odAcuity: opt,
   ogAcuity: opt,
+  /** ORDONNANCE (ophtalmologiste) ou BILAN (test de vue fait par l'opticien). */
+  kind: z.enum(['ORDONNANCE', 'BILAN']).optional(),
+  /** Acuité sans correction (bilan de vue). */
+  odAcuitySc: opt,
+  ogAcuitySc: opt,
   /** Fin de validité ; vide = calculée depuis les réglages de l'établissement. */
   expiresAt: z.string().optional().or(z.literal('')),
   /** Photo / scan d'ordonnance papier (data URL). */

@@ -1512,7 +1512,18 @@
       "ecartPupillaire": "Écart pupillaire :",
       "prescripteur": "Prescripteur :",
       "ordonnancePapierAgrandie": "Ordonnance papier agrandie",
-      "epLoinMono": "EP de loin : OD {{od}} / OG {{og}} mm"
+      "epLoinMono": "EP de loin : OD {{od}} / OG {{og}} mm",
+      "avSc": "AV sans corr.",
+      "avCc": "AV avec corr.",
+      "av": "AV",
+      "prisme": "Prisme",
+      "hauteur": "Hauteur",
+      "epPres": "EP près",
+      "badgeBilan": "Bilan test de vue",
+      "badgeOrdonnance": "Ordonnance ophtalmo",
+      "vertex": "Verre-œil",
+      "pantoscopique": "Pantoscopique",
+      "realisePar": "Réalisé par"
     },
     "FrameCatalog": {
       "disponible": "Disponible",
@@ -1672,7 +1683,28 @@
       "enregistrerLOrdonnance": "Enregistrer l'ordonnance",
       "ordonnancePapierAgrandie": "Ordonnance papier agrandie",
       "epLoinOdMm": "EP de loin OD (mm)",
-      "epLoinOgMm": "EP de loin OG (mm)"
+      "epLoinOgMm": "EP de loin OG (mm)",
+      "modifierLeBilan": "Modifier le bilan de test de vue",
+      "nouveauBilan": "Nouveau bilan de test de vue",
+      "badgeBilan": "Bilan test de vue",
+      "badgeOrdonnance": "Ordonnance ophtalmo",
+      "aideBilan": "Valeurs mesurées en magasin par l'opticien lors du test de vue.",
+      "aideOrdonnance": "Valeurs recopiées de l'ordonnance apportée par le client (faite chez l'ophtalmologiste).",
+      "dateDuTest": "Date du test",
+      "dateDeLOrdonnance": "Date de l'ordonnance",
+      "realisePar": "Test réalisé par (opticien)",
+      "ophtalmologiste": "Ophtalmologiste (prescripteur)",
+      "typeDeVision": "Type de vision",
+      "photoDuBilan": "Photo de la fiche de test (optionnel)",
+      "acuiteEtPrismes": "Acuité visuelle et prismes",
+      "avSansCorrection": "AV sans corr.",
+      "avAvecCorrection": "AV avec corr.",
+      "acuite": "Acuité",
+      "prisme1": "Prisme 1",
+      "base1": "Base / axe 1",
+      "prisme2": "Prisme 2",
+      "base2": "Base / axe 2",
+      "enregistrerLeBilan": "Enregistrer le bilan"
     },
     "BrandSplash": {
       "chargementDeVotreEspace": "Chargement de votre espace…"
@@ -4791,7 +4823,13 @@
     "eyeOd": "œil droit (OD)",
     "eyeOg": "œil gauche (OG)",
     "vatRate": "TVA ({{rate}} %)",
-    "farPdMono": "EP de loin : OD {{od}} / OG {{og}} mm"
+    "farPdMono": "EP de loin : OD {{od}} / OG {{og}} mm",
+    "prism": "Prisme",
+    "avSc": "AV sans correction",
+    "avCc": "AV avec correction",
+    "av": "Acuité",
+    "visionTest": "BILAN DE VUE",
+    "doneBy": "Réalisé par"
   },
   "crm": {
     "title": "Clients",
@@ -4958,7 +4996,10 @@
     "importBadFile": "Fichier illisible. Utilisez un fichier Excel ou CSV.",
     "importLineError": "Ligne {{line}} : {{msg}}",
     "close": "Fermer",
-    "fileButton": "Dossier"
+    "fileButton": "Dossier",
+    "tlBilan": "Bilan de test de vue",
+    "doneBy": "Réalisé par",
+    "newBilan": "Bilan test de vue"
   },
   "cashHistory": {
     "title": "Historique des sessions",
