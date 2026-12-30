@@ -616,3 +616,30 @@ export async function getInsuranceDashboard(): Promise<InsuranceDashboard> {
   const { data } = await api.get<InsuranceDashboard>('/insurance/dashboard');
   return data;
 }
+
+/* ---------- Part des associés (page Finance) ---------- */
+export interface Associate {
+  name: string;
+  percent: number;
+}
+export interface AssociatesReport {
+  month: string;
+  collected: number;
+  insurance: number;
+  revenue: number;
+  expenses: number;
+  byCategory: { category: string; total: number }[];
+  net: number;
+  partners: (Associate & { amount: number })[];
+  totalPercent: number;
+  totalShares: number;
+  remaining: number;
+}
+export async function getAssociatesReport(month: string): Promise<AssociatesReport> {
+  const { data } = await api.get<AssociatesReport>('/associates', { params: { month } });
+  return data;
+}
+export async function saveAssociates(partners: Associate[]) {
+  const { data } = await api.put<{ partners: Associate[] }>('/associates', { partners });
+  return data;
+}

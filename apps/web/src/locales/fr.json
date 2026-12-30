@@ -4035,6 +4035,26 @@
       "duplicate": "Deux lignes portent le même nom.",
       "confirm": "Remplacer toutes les fiches « {{category}} » de l'établissement par :{{list}}\n\nLes anciennes fiches disparaîtront de la caisse et du catalogue. Continuer ?",
       "done": "Fait. {{merged}} ancienne(s) fiche(s) regroupée(s) : {{deleted}} supprimée(s), {{deactivated}} désactivée(s) car déjà vendue(s)."
+    },
+    "PartnersCard": {
+      "titre": "Part des associés",
+      "intro": "Résultat net du mois pour toute l'entreprise (tous magasins) : encaissé + part assurances − toutes les dépenses enregistrées. La part de chaque associé est calculée sur ce net.",
+      "moisEnCours": "mois en cours, provisoire",
+      "encaisse": "Encaissé clients",
+      "assurances": "Part assurances",
+      "depenses": "Dépenses du mois",
+      "net": "Résultat net",
+      "aucunAssocie": "Aucun associé enregistré.",
+      "rienAVerser": "Pas de bénéfice ce mois : rien à verser.",
+      "totalAssocies": "Total associés",
+      "resteEntreprise": "Reste à l'entreprise",
+      "gererAssocies": "Gérer les associés",
+      "nomAssocie": "Nom de l'associé",
+      "retirer": "Retirer",
+      "ajouterAssocie": "Ajouter un associé",
+      "totalParts": "Total des parts : {{total}} % (maximum 100 %)",
+      "enregistrer": "Enregistrer",
+      "annuler": "Annuler"
     }
   },
   "shared": {

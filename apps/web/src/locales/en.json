@@ -4035,6 +4035,26 @@
       "duplicate": "Two lines have the same name.",
       "confirm": "Replace all « {{category}} » items of the business with:{{list}}\n\nOld items will disappear from checkout and catalogue. Continue?",
       "done": "Done. {{merged}} old item(s) merged: {{deleted}} deleted, {{deactivated}} deactivated because already sold."
+    },
+    "PartnersCard": {
+      "titre": "Partners' share",
+      "intro": "Net result of the month for the whole business (all stores): collected + insurance share − all recorded expenses. Each partner's share is calculated on this net.",
+      "moisEnCours": "current month, provisional",
+      "encaisse": "Collected from customers",
+      "assurances": "Insurance share",
+      "depenses": "Expenses of the month",
+      "net": "Net result",
+      "aucunAssocie": "No partner recorded.",
+      "rienAVerser": "No profit this month: nothing to pay.",
+      "totalAssocies": "Total partners",
+      "resteEntreprise": "Left to the business",
+      "gererAssocies": "Manage partners",
+      "nomAssocie": "Partner name",
+      "retirer": "Remove",
+      "ajouterAssocie": "Add a partner",
+      "totalParts": "Total shares: {{total}} % (maximum 100 %)",
+      "enregistrer": "Save",
+      "annuler": "Cancel"
     }
   },
   "shared": {

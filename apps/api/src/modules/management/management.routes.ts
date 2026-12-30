@@ -20,6 +20,7 @@ import type { FastifyRequest } from 'fastify';
 import { notFound, badRequest } from '../../lib/http-error.js';
 import { recordAudit, requestMeta } from '../../lib/audit.js';
 import { insuranceRoutes } from './insurance.routes.js';
+import { partnersRoutes } from './partners.routes.js';
 
 /**
  * Périmètre des dépenses / versements : magasin demandé (vérifié), ou les
@@ -658,4 +659,6 @@ export async function managementRoutes(app: FastifyInstance): Promise<void> {
   // Assurances : contrats, garanties, bénéficiaires, prises en charge et
   // remboursements — voir insurance.routes.ts.
   await app.register(insuranceRoutes, { prefix: '/insurance' });
+  // Part des associés sur le résultat net mensuel — voir partners.routes.ts.
+  await app.register(partnersRoutes, { prefix: '/associates' });
 }

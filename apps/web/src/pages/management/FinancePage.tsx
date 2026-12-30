@@ -20,6 +20,7 @@ import { formatCurrency, formatDate, displayLocale, currencySymbol } from '../..
 import { PageHeader, Button, Modal, Field, Badge, StatCard, PageLoader, EmptyState } from '../../components/ui';
 import { trFr } from '../../lib/sharedLabels';
 import { tr } from '../../lib/tr';
+import { PartnersCard } from '../../features/management/PartnersCard';
 
 const CATEGORIES = [
   { value: 'RENT', get label() { return tr('ui.FinancePage.loyer'); } },
@@ -40,6 +41,7 @@ export function FinancePage() {
   const qc = useQueryClient();
   const canCreate = usePermission('finance.expenses.create');
   const canDelete = usePermission('finance.expenses.delete');
+  const canSeeAssociates = usePermission('finance.reports.view');
   const [open, setOpen] = useState(false);
 
   const { data: summary } = useQuery({ queryKey: ['finance-summary'], queryFn: getFinanceSummary });
@@ -68,6 +70,8 @@ export function FinancePage() {
       )}
 
       {canCreate && <PaybackCard monthlyNet={summary?.net ?? 0} />}
+
+      {canSeeAssociates && <PartnersCard catLabel={catLabel} />}
 
       {isLoading ? (
         <PageLoader />

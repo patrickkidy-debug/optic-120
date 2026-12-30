@@ -4035,6 +4035,26 @@
       "duplicate": "Duas linhas têm o mesmo nome.",
       "confirm": "Substituir todos os itens « {{category}} » do estabelecimento por:{{list}}\n\nOs itens antigos sairão do caixa e do catálogo. Continuar?",
       "done": "Feito. {{merged}} item(ns) antigo(s) agrupado(s): {{deleted}} excluído(s), {{deactivated}} desativado(s) por já terem sido vendidos."
+    },
+    "PartnersCard": {
+      "titre": "Parte dos sócios",
+      "intro": "Resultado líquido do mês para toda a empresa (todas as lojas): recebido + parte dos seguros − todas as despesas registadas. A parte de cada sócio é calculada sobre este líquido.",
+      "moisEnCours": "mês em curso, provisório",
+      "encaisse": "Recebido dos clientes",
+      "assurances": "Parte dos seguros",
+      "depenses": "Despesas do mês",
+      "net": "Resultado líquido",
+      "aucunAssocie": "Nenhum sócio registado.",
+      "rienAVerser": "Sem lucro este mês: nada a pagar.",
+      "totalAssocies": "Total sócios",
+      "resteEntreprise": "Fica para a empresa",
+      "gererAssocies": "Gerir os sócios",
+      "nomAssocie": "Nome do sócio",
+      "retirer": "Retirar",
+      "ajouterAssocie": "Adicionar um sócio",
+      "totalParts": "Total das partes: {{total}} % (máximo 100 %)",
+      "enregistrer": "Guardar",
+      "annuler": "Cancelar"
     }
   },
   "shared": {
