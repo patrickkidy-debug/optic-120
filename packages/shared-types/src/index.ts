@@ -3052,13 +3052,16 @@ export function isMadeToOrderCategory(category: string): boolean {
 
 /** Étapes du parcours de vente pour lesquelles un message peut être envoyé. */
 export const SALE_WA_STAGES = [
+  { key: 'welcome', label: 'Bienvenue (nouveau client)' },
   { key: 'quote', label: 'Devis créé' },
   { key: 'sale_paid', label: 'Vente encaissée' },
   { key: 'lens_ordered', label: 'Verres commandés' },
   { key: 'lens_ready', label: 'Verres prêts' },
+  { key: 'pickup_reminder', label: 'Relance récupération' },
   { key: 'lens_delivered', label: 'Verres livrés / retirés' },
-  { key: 'renewal', label: 'Renouvellement' },
+  { key: 'payment_reminder', label: 'Relance paiement' },
   { key: 'followup', label: 'Suivi client' },
+  { key: 'renewal', label: 'Renouvellement' },
   { key: 'birthday', label: 'Anniversaire' },
 ] as const;
 export type SaleWaStage = (typeof SALE_WA_STAGES)[number]['key'];
@@ -3074,6 +3077,9 @@ export type SaleWaStage = (typeof SALE_WA_STAGES)[number]['key'];
  * ligne disparaît (ex. « Reste à payer » quand la vente est soldée).
  */
 export const DEFAULT_WA_TEMPLATES_FR: Record<SaleWaStage, string> = {
+  welcome: "Bonjour {client},\n\nBienvenue chez *{etablissement}* ! Merci de nous confier votre vue. 👓\n\nEnregistrez ce numéro : nous l’utiliserons pour vous informer de votre dossier et de votre commande.\n\nÀ très bientôt,\nL’équipe {etablissement}",
+  pickup_reminder: "Bonjour {client},\n\nPetit rappel : vos lunettes vous attendent chez *{etablissement}*.\nCommande : {numero?}\n\nPassez les récupérer dès que possible. Répondez à ce message si vous avez besoin d’un autre moment.\n\nL’équipe {etablissement}",
+  payment_reminder: "Bonjour {client},\n\nPetit rappel de *{etablissement}* concernant votre achat.\nVente : {numero?}\nMontant total : {montant?}\nDéjà réglé : {paye?}\nReste à payer : *{reste?}*\n\nRépondez à ce message pour toute question.\n\nMerci,\nL’équipe {etablissement}",
   quote: "Bonjour {client},\n\nVoici votre devis *{numero}* chez *{etablissement}*.\nMontant : *{montant}*\n\nCe devis reste valable quelques jours. Répondez simplement à ce message pour toute question.\n\nÀ bientôt,\nL’équipe {etablissement}",
   sale_paid: "Bonjour {client},\n\nMerci pour votre achat chez *{etablissement}* !\nVente : {numero?}\nMontant total : *{montant}*\nDéjà réglé : {paye?}\nReste à payer : *{reste?}*\n\nMerci de votre confiance.\nL’équipe {etablissement}",
   lens_ordered: "Bonjour {client},\n\nVos verres sont commandés auprès de notre laboratoire.\nCommande : {numero?}\n\nNous vous prévenons dès qu’ils sont prêts.\nL’équipe {etablissement}",
@@ -3085,6 +3091,9 @@ export const DEFAULT_WA_TEMPLATES_FR: Record<SaleWaStage, string> = {
 };
 
 export const DEFAULT_WA_TEMPLATES_EN: Record<SaleWaStage, string> = {
+  welcome: "Hello {client},\n\nWelcome to *{etablissement}*! Thank you for trusting us with your eyesight. 👓\n\nSave this number: we will use it to keep you informed about your file and your order.\n\nSee you soon,\nThe {etablissement} team",
+  pickup_reminder: "Hello {client},\n\nA quick reminder: your glasses are waiting for you at *{etablissement}*.\nOrder: {numero?}\n\nPlease come and collect them as soon as possible. Reply to this message if you need another time.\n\nThe {etablissement} team",
+  payment_reminder: "Hello {client},\n\nA quick reminder from *{etablissement}* about your purchase.\nSale: {numero?}\nTotal amount: {montant?}\nAlready paid: {paye?}\nBalance due: *{reste?}*\n\nReply to this message if you have any questions.\n\nThank you,\nThe {etablissement} team",
   quote: "Hello {client},\n\nHere is your quote *{numero}* from *{etablissement}*.\nAmount: *{montant}*\n\nThis quote is valid for a few days. Simply reply to this message if you have any questions.\n\nSee you soon,\nThe {etablissement} team",
   sale_paid: "Hello {client},\n\nThank you for your purchase at *{etablissement}*!\nSale: {numero?}\nTotal amount: *{montant}*\nAlready paid: {paye?}\nBalance due: *{reste?}*\n\nThank you for your trust.\nThe {etablissement} team",
   lens_ordered: "Hello {client},\n\nYour lenses have been ordered from our laboratory.\nOrder: {numero?}\n\nWe will let you know as soon as they are ready.\nThe {etablissement} team",
@@ -3096,6 +3105,9 @@ export const DEFAULT_WA_TEMPLATES_EN: Record<SaleWaStage, string> = {
 };
 
 export const DEFAULT_WA_TEMPLATES_PT: Record<SaleWaStage, string> = {
+  welcome: "Olá {client},\n\nBem-vindo(a) à *{etablissement}*! Obrigado por nos confiar a sua visão. 👓\n\nGuarde este número: vamos usá-lo para o informar sobre o seu processo e a sua encomenda.\n\nAté breve,\nA equipa {etablissement}",
+  pickup_reminder: "Olá {client},\n\nUm pequeno lembrete: os seus óculos estão à sua espera na *{etablissement}*.\nEncomenda: {numero?}\n\nVenha levantá-los assim que possível. Responda a esta mensagem se precisar de outro momento.\n\nA equipa {etablissement}",
+  payment_reminder: "Olá {client},\n\nUm pequeno lembrete da *{etablissement}* sobre a sua compra.\nVenda: {numero?}\nValor total: {montant?}\nJá pago: {paye?}\nEm falta: *{reste?}*\n\nResponda a esta mensagem se tiver alguma dúvida.\n\nObrigado,\nA equipa {etablissement}",
   quote: "Olá {client},\n\nAqui está o seu orçamento *{numero}* da *{etablissement}*.\nValor: *{montant}*\n\nEste orçamento é válido durante alguns dias. Responda a esta mensagem se tiver alguma dúvida.\n\nAté breve,\nA equipa {etablissement}",
   sale_paid: "Olá {client},\n\nObrigado pela sua compra na *{etablissement}*!\nVenda: {numero?}\nValor total: *{montant}*\nJá pago: {paye?}\nEm falta: *{reste?}*\n\nObrigado pela sua confiança.\nA equipa {etablissement}",
   lens_ordered: "Olá {client},\n\nAs suas lentes foram encomendadas ao nosso laboratório.\nEncomenda: {numero?}\n\nAvisamos assim que estiverem prontas.\nA equipa {etablissement}",
@@ -3190,6 +3202,9 @@ export function resolveWaTemplate(
 
 export const whatsappTemplatesSchema = z
   .object({
+    welcome: z.string().max(1000),
+    pickup_reminder: z.string().max(1000),
+    payment_reminder: z.string().max(1000),
     quote: z.string().max(1000),
     sale_paid: z.string().max(1000),
     lens_ordered: z.string().max(1000),
@@ -3201,6 +3216,9 @@ export const whatsappTemplatesSchema = z
     /** Version anglaise des modèles (établissements bilingues, ex. Rwanda). */
     en: z
       .object({
+        welcome: z.string().max(1000),
+        pickup_reminder: z.string().max(1000),
+        payment_reminder: z.string().max(1000),
         quote: z.string().max(1000),
         sale_paid: z.string().max(1000),
         lens_ordered: z.string().max(1000),

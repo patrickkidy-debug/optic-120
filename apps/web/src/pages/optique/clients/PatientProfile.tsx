@@ -31,10 +31,9 @@ import { usePermission, useAuthStore } from '../../../store/auth';
 import { usePosStore } from '../../../store/pos';
 import { formatCurrency, formatDate, formatDateTime } from '../../../lib/format';
 import { apiErrorMessage } from '../../../lib/api';
-import { sendWhatsappForStage } from '../../../lib/whatsapp';
 import { useToast } from '../../../components/Toast';
 import { Avatar } from '../../../components/Avatar';
-import { WhatsappSendButton } from '../../../components/WhatsappSendButton';
+import { WhatsappMessageModal } from '../../../components/WhatsappMessageModal';
 import { Badge, Button, DropdownMenu, Spinner } from '../../../components/ui';
 import { LensOrderRow, PrescriptionCard, RepairRow, SaleRow } from '../ClientRecord';
 import { tr } from '../../../lib/tr';
@@ -135,6 +134,7 @@ export function PatientProfile({
   const canAppoint = usePermission('clinic.appointments.view');
   const [tab, setTab] = useState<ProfileTab>(initialTab);
   const [addingRx, setAddingRx] = useState(startAddingRx);
+  const [waOpen, setWaOpen] = useState(false);
   const [editingRx, setEditingRx] = useState<CustomerDetail['prescriptions'][number] | null>(null);
 
   const { data: c, isLoading } = useQuery({ queryKey: ['customer', customerId], queryFn: () => getCustomer(customerId) });
@@ -247,15 +247,15 @@ export function PatientProfile({
               <div className="mt-4 flex flex-wrap gap-2">
                 {beta && <WaitingToggle customerId={c.id} waitingSince={c.waitingSince} />}
                 {c.phone && c.phone.replace(/\D/g, '').length >= 6 && !(beta && (c.messagingOptOut || c.deceased)) && (
-                  <WhatsappSendButton
-                    onSend={(lang) =>
-                      sendWhatsappForStage('followup', c.phone, { client: c.firstName, etablissement: user?.tenantName ?? 'OculoSaaS' }, lang)
-                    }
+                  <button
+                    type="button"
+                    onClick={() => setWaOpen(true)}
                     className="btn-outline h-9 rounded-lg px-3 text-sm text-success"
                   >
                     <MessageCircle className="h-4 w-4" /> WhatsApp
-                  </WhatsappSendButton>
+                  </button>
                 )}
+                {waOpen && c && <WhatsappMessageModal customer={c} onClose={() => setWaOpen(false)} />}
                 {canQuote && (
                   <Button variant="outline" className="h-9 px-3 text-sm" onClick={toPos}>
                     <FileText className="h-4 w-4" /> {tr('crm.newQuote')}

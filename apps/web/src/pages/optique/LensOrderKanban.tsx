@@ -17,6 +17,7 @@ import type { LensOrder } from '../../features/optique/api';
 import { Avatar } from '../../components/Avatar';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { tr } from '../../lib/tr';
+import { TopScrollArea } from '../../components/TopScrollArea';
 import { ProductSymbol } from '../../components/brand/ProductSymbol';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -248,7 +249,8 @@ export function LensOrderKanban({
   }, [orders]);
 
   return (
-    <div className="flex gap-3 overflow-x-auto pb-3">
+    <TopScrollArea>
+    <div className="flex gap-3 pb-3">
       {LENS_ORDER_BOARD_STATUSES.map((status) => {
         const items = byColumn.get(status) ?? [];
         return (
@@ -295,5 +297,6 @@ export function LensOrderKanban({
         );
       })}
     </div>
+    </TopScrollArea>
   );
 }

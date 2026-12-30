@@ -78,3 +78,23 @@ export function sendWhatsappForStage(
 export function waMessageLangs(countryCode?: string | null): readonly WaMessageLang[] {
   return (countryCode && WA_MESSAGE_LANGS_BY_COUNTRY[countryCode]) || [];
 }
+
+/** Ouvre WhatsApp avec un texte déjà rédigé (éventuellement retouché). */
+export function openWhatsappText(phone: string | null | undefined, text: string): boolean {
+  const link = waLink(phone);
+  if (!link) {
+    alert(tr('ui.whatsapp.ceClientNAPas'));
+    return false;
+  }
+  window.open(`${link}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+  return true;
+}
+
+/** Texte d'un modèle pour une étape, variables remplies, dans la langue voulue. */
+export function waStageText(stage: SaleWaStage, vars: Record<string, string | number>, lang?: WaMessageLang): string {
+  const user = useAuthStore.getState().user;
+  const templates: WhatsappTemplates = user?.tenantWhatsappTemplates ?? {};
+  const country = user?.tenantCountryCode;
+  const msgLang = lang ?? waLangsForCountry(country)[0]!;
+  return fillWaTemplate(resolveWaTemplate(templates, stage, msgLang, country), vars);
+}

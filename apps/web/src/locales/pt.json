@@ -4058,6 +4058,16 @@
       "totalParts": "Total das partes: {{total}} % (máximo 100 %)",
       "enregistrer": "Guardar",
       "annuler": "Cancelar"
+    },
+    "WhatsappMessageModal": {
+      "titre": "Enviar uma mensagem WhatsApp",
+      "etape": "Etapa",
+      "message": "Mensagem (editável antes do envio)",
+      "ouvrir": "Abrir o WhatsApp",
+      "chargement": "A carregar o processo…",
+      "langue": "Idioma",
+      "suggere": "sugerido",
+      "astuce": "Os modelos editam-se em Definições › Mensagens WhatsApp."
     }
   },
   "shared": {
@@ -4660,7 +4670,10 @@
     "depensesRapportsEtStatistiques_1f35l54": "Despesas, relatórios e estatísticas",
     "rolesEtPermissions_1v9a9iz": "Funções e permissões",
     "supportWhatsapp_1dm04wz": "Suporte WhatsApp",
-    "toutesLesFonctionnalitesMagasinsEtUtilis_64uvdc": "Todas as funcionalidades, lojas e utilizadores ilimitados."
+    "toutesLesFonctionnalitesMagasinsEtUtilis_64uvdc": "Todas as funcionalidades, lojas e utilizadores ilimitados.",
+    "bienvenueNouveauClient_1g36tla": "Boas-vindas (novo cliente)",
+    "relanceRecuperation_1xhrohp": "Lembrete de levantamento",
+    "relancePaiement_qrtair": "Lembrete de pagamento"
   },
   "reports": {
     "pageRange": "A mostrar {{first}} a {{last}} de {{total}} venda(s)",

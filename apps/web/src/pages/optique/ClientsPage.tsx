@@ -41,11 +41,10 @@ import { usePosStore } from '../../store/pos';
 import { useUIStore } from '../../store/ui';
 import { apiErrorMessage } from '../../lib/api';
 import { formatCurrency, formatDate } from '../../lib/format';
-import { sendWhatsappForStage, waMessageLangs } from '../../lib/whatsapp';
-import type { WaMessageLang } from '@oculo/shared-types';
+import { TopScrollArea } from '../../components/TopScrollArea';
 import { useToast } from '../../components/Toast';
 import { Avatar } from '../../components/Avatar';
-import { WhatsappSendButton } from '../../components/WhatsappSendButton';
+import { WhatsappMessageModal } from '../../components/WhatsappMessageModal';
 import { Badge, Button, DropdownMenu, EmptyState, type DropdownItem } from '../../components/ui';
 import { CustomerFormModal } from './clients/CustomerFormModal';
 import { ImportCustomersModal } from './clients/ImportCustomersModal';
@@ -102,6 +101,7 @@ export function ClientsPage() {
   const [formFor, setFormFor] = useState<Customer | null | 'new'>(null);
   const [importing, setImporting] = useState(false);
   const [profile, setProfile] = useState<{ id: string; tab?: ProfileTab; addRx?: boolean } | null>(null);
+  const [waFor, setWaFor] = useState<DirectoryCustomer | null>(null);
   const beta = useBeta();
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -173,8 +173,8 @@ export function ClientsPage() {
     }
   }
 
-  function whatsapp(c: DirectoryCustomer, lang?: WaMessageLang) {
-    sendWhatsappForStage('followup', c.phone, { client: c.firstName, etablissement: user?.tenantName ?? 'OculoSaaS' }, lang);
+  function whatsapp(c: DirectoryCustomer) {
+    setWaFor(c);
   }
 
   function actionsFor(c: DirectoryCustomer): DropdownItem[] {
@@ -184,10 +184,8 @@ export function ClientsPage() {
     if (canQuote) items.push({ label: tr('crm.newQuote'), icon: FileText, onClick: () => toPos(c.id) });
     if (canSell) items.push({ label: tr('crm.newSale'), icon: ShoppingCart, onClick: () => toPos(c.id) });
     if (hasWhatsapp(c.phone)) {
-      // Établissement bilingue : une entrée par langue, comme le bouton WhatsApp.
-      const langs = waMessageLangs(user?.tenantCountryCode);
-      if (langs.length > 1) langs.forEach((l) => items.push({ label: `${tr('crm.sendWhatsapp')} (${l.toUpperCase()})`, icon: MessageCircle, onClick: () => whatsapp(c, l) }));
-      else items.push({ label: tr('crm.sendWhatsapp'), icon: MessageCircle, onClick: () => whatsapp(c) });
+      // Toutes les étapes (et la langue au Rwanda) se choisissent dans la fenêtre.
+      items.push({ label: tr('crm.sendWhatsapp'), icon: MessageCircle, onClick: () => whatsapp(c) });
     }
     items.push({ label: tr('crm.downloadFile'), icon: Download, onClick: () => void downloadDossier(c.id) });
     return items;
@@ -392,7 +390,8 @@ export function ClientsPage() {
         <div className={`card transition-opacity ${isFetching ? 'opacity-70' : ''}`}>
           {/* Tableau : tablette et ordinateur. Les colonnes secondaires
               apparaissent quand la largeur le permet. */}
-          <div className="hidden overflow-x-auto md:block">
+          <div className="hidden md:block">
+          <TopScrollArea>
           <table className="w-full">
             <thead>
               <tr className="border-b text-left text-[11px] uppercase tracking-wider text-content-faint">
@@ -475,9 +474,9 @@ export function ClientsPage() {
                         <span className="hidden lg:inline">{tr('crm.fileButton')}</span>
                       </button>
                       {hasWhatsapp(c.phone) && (
-                        <WhatsappSendButton onSend={(lang) => whatsapp(c, lang)} className="btn-ghost h-8 rounded-lg px-2 text-xs text-success" title={tr('crm.sendWhatsapp')}>
+                        <button type="button" onClick={() => whatsapp(c)} className="btn-ghost h-8 rounded-lg px-2 text-xs text-success" title={tr('crm.sendWhatsapp')}>
                           <MessageCircle className="h-4 w-4" />
-                        </WhatsappSendButton>
+                        </button>
                       )}
                       <DropdownMenu items={actionsFor(c)} />
                     </div>
@@ -486,6 +485,7 @@ export function ClientsPage() {
               ))}
             </tbody>
           </table>
+          </TopScrollArea>
           </div>
 
           {/* Cartes : mobile. */}
@@ -515,9 +515,9 @@ export function ClientsPage() {
                     <FolderOpen className="h-4 w-4" /> {tr('crm.fileButton')}
                   </Button>
                   {hasWhatsapp(c.phone) && (
-                    <WhatsappSendButton onSend={(lang) => whatsapp(c, lang)} className="btn-outline h-9 rounded-lg px-3 text-success">
+                    <button type="button" onClick={() => whatsapp(c)} className="btn-outline h-9 rounded-lg px-3 text-success" title={tr('crm.sendWhatsapp')}>
                       <MessageCircle className="h-4 w-4" />
-                    </WhatsappSendButton>
+                    </button>
                   )}
                   <DropdownMenu items={actionsFor(c)} />
                 </div>
@@ -561,6 +561,8 @@ export function ClientsPage() {
         />
       )}
       {importing && <ImportCustomersModal onClose={() => setImporting(false)} />}
+      {waFor && <WhatsappMessageModal customer={waFor} onClose={() => setWaFor(null)} />}
+
       {profile && (
         <PatientProfile
           key={profile.id + (profile.tab ?? '')}
