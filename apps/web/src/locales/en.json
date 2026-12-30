@@ -2100,7 +2100,9 @@
       "totalAttenduCeMois": "Total expected this month",
       "moisEnCours": "— current month",
       "parMagasin": "By store",
-      "meilleursVendeurs": "Top sellers"
+      "meilleursVendeurs": "Top sellers",
+      "caBrutMois": "Gross",
+      "depensesMois": "Expenses"
     },
     "LandingPage": {
       "moov": "Moov",

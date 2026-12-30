@@ -314,10 +314,12 @@ function KpiCard({
   delta,
   deltaLabel,
   spark,
+  sub,
 }: {
   icon: LucideIcon;
   label: string;
   value: ReactNode;
+  sub?: ReactNode;
   tone?: keyof typeof KPI_TONES;
   delta?: number | null;
   deltaLabel?: string;
@@ -329,6 +331,7 @@ function KpiCard({
         <div className="min-w-0">
           <p className="truncate text-sm text-content-muted">{label}</p>
           <p className="mt-1.5 font-arcade text-[20px] leading-tight text-content">{value}</p>
+          {sub && <p className="mt-1 text-xs text-content-muted">{sub}</p>}
           {delta !== undefined && (
             <div className="mt-2">
               <DeltaChip pct={delta ?? null} label={deltaLabel} />
@@ -572,6 +575,15 @@ export function DashboardPage() {
           icon={TrendingUp}
           label={`${t('dashboard.monthRevenueFull')} net`}
           value={<CurrencyDisplay amount={data.monthRevenue} />}
+          sub={
+            data.monthRevenueGross !== undefined ? (
+              <>
+                {tr('ui.DashboardPage.caBrutMois')} : <span className="font-semibold text-content">{formatCurrency(data.monthRevenueGross)}</span>
+                {' · '}
+                {tr('ui.DashboardPage.depensesMois')} : {formatCurrency(data.monthExpenses ?? 0)}
+              </>
+            ) : undefined
+          }
           tone="success"
           delta={pctDelta(data.monthRevenue ?? 0, data.prevMonthToDateRevenue ?? 0)}
           deltaLabel={t('dashboard.vsPrevMonth')}

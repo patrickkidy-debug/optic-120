@@ -2100,7 +2100,9 @@
       "totalAttenduCeMois": "Total attendu ce mois",
       "moisEnCours": "— mois en cours",
       "parMagasin": "Par magasin",
-      "meilleursVendeurs": "Meilleurs vendeurs"
+      "meilleursVendeurs": "Meilleurs vendeurs",
+      "caBrutMois": "Brut",
+      "depensesMois": "Dépenses"
     },
     "LandingPage": {
       "moov": "Moov",
