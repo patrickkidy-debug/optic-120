@@ -4104,7 +4104,7 @@
     },
     "TestDeVue": {
       "titre": "Exame de vista grátis",
-      "sousTitre": "Deixe o seu número: ligamos para marcar a sua visita à loja.",
+      "sousTitre": "Grátis e sem obrigação de compra. Deixe o seu número: ligamos para marcar a sua visita.",
       "lienInvalide": "Este link já não é válido. Contacte diretamente a loja.",
       "remplissezPrenomNumero": "Indique o seu nome e um número de telefone completo.",
       "merci": "Obrigado {{name}}!",
@@ -4119,7 +4119,29 @@
       "apresMidi": "À tarde",
       "soir": "À noite",
       "jeVeuxMonTest": "Quero o meu exame grátis",
-      "mention": "O seu número só é usado por {{store}} para lhe ligar sobre o exame."
+      "mention": "O seu número só é usado por {{store}} para lhe ligar sobre o exame.",
+      "badgeGratuit": "100% grátis",
+      "badgeOrdonnance": "Tem uma receita",
+      "titreOrdonnance": "Os seus óculos, com receita",
+      "sousTitreOrdonnance": "Envie uma foto da receita se quiser. Ligamos para escolher a armação e as lentes.",
+      "choixTest": "Exame grátis",
+      "choixOrdonnance": "Tenho receita",
+      "photographierOrdonnance": "Fotografar a minha receita (opcional)",
+      "photoAjoutee": "Foto da receita adicionada",
+      "votreOrdonnance": "A sua receita",
+      "changer": "Alterar",
+      "retirer": "Retirar",
+      "photoImpossible": "Não foi possível ler esta foto. Tente novamente.",
+      "boutonOrdonnance": "Liguem-me para os meus óculos",
+      "onVousRappelleOrdonnance": "{{store}} vai ligar-lhe em breve para preparar os seus óculos.",
+      "ours1": "Olá! Leia a primeira linha…",
+      "ours2": "Muito bem! E esta?",
+      "ours3": "Ainda mais pequeno…",
+      "ours4": "Está a ficar desfocado? Faça o exame grátis!",
+      "etape1": "Deixa o seu número",
+      "etape2": "Ligamos para marcar a hora",
+      "etape3": "Vem fazer o seu exame",
+      "etape3Ordonnance": "Vem escolher os seus óculos"
     },
     "Prospects": {
       "titre": "Leads · exame grátis",
@@ -4198,7 +4220,14 @@
       "source_AUTRE": "Outro",
       "moment_MATIN": "de manhã",
       "moment_APRES_MIDI": "à tarde",
-      "moment_SOIR": "à noite"
+      "moment_SOIR": "à noite",
+      "aUneOrdonnance": "Tem receita",
+      "testDeVue": "Exame de vista",
+      "voirOrdonnance": "Ver receita",
+      "ordonnanceDe": "Receita de {{name}}",
+      "aideLienUnique": "Um só link para todo o anúncio: cole-o como «URL do site» na Meta. Funciona no Facebook, Instagram e WhatsApp.",
+      "copierLeLien": "Copiar link",
+      "aideSourceAuto": "O OculoSaaS deteta sozinho se a pessoa vem do Facebook, Instagram ou WhatsApp, quando a aplicação o permite."
     }
   },
   "shared": {

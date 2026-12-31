@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Copy, Download, Megaphone, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react';
+import { CalendarClock, Copy, Download, FileText, Megaphone, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react';
 import {
   addLead,
   convertLead,
   deleteLead,
   getLeadFormKey,
+  getLeadPhoto,
   leadFormUrl,
   listLeads,
   logLeadCall,
@@ -67,6 +68,7 @@ export function ProspectsPage() {
   const [calling, setCalling] = useState<ShopLead | null>(null);
   const [adding, setAdding] = useState(false);
   const [showLinks, setShowLinks] = useState(false);
+  const [photoOf, setPhotoOf] = useState<ShopLead | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['leads', tab, search],
@@ -180,6 +182,11 @@ export function ProspectsPage() {
                     </a>
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {l.hasPrescription ? (
+                      <Badge tone="accent">{tr('ui.Prospects.aUneOrdonnance')}</Badge>
+                    ) : (
+                      <Badge tone="info">{tr('ui.Prospects.testDeVue')}</Badge>
+                    )}
                     <Badge tone={STATUS_TONE[l.status] ?? 'neutral'}>{statusLabel(l.status)}</Badge>
                     <Badge tone="neutral">{sourceLabel(l.source)}</Badge>
                   </div>
@@ -212,6 +219,11 @@ export function ProspectsPage() {
                   <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => whatsapp(l)}>
                     <MessageCircle className="h-4 w-4" /> WhatsApp
                   </Button>
+                  {l.hasPhoto && (
+                    <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setPhotoOf(l)}>
+                      <FileText className="h-4 w-4" /> {tr('ui.Prospects.voirOrdonnance')}
+                    </Button>
+                  )}
                   <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setCalling(l)}>
                     <PhoneCall className="h-4 w-4" /> {tr('ui.Prospects.resultatAppel')}
                   </Button>
@@ -251,6 +263,7 @@ export function ProspectsPage() {
       {calling && <CallModal lead={calling} onClose={() => setCalling(null)} onSaved={() => { setCalling(null); refresh(); }} />}
       {adding && <AddLeadModal onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />}
       {showLinks && <LinksModal canRegenerate={canRegenerate} onClose={() => setShowLinks(false)} />}
+      {photoOf && <PhotoModal lead={photoOf} onClose={() => setPhotoOf(null)} />}
     </div>
   );
 }
@@ -354,7 +367,21 @@ function AddLeadModal({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   );
 }
 
-/** Liens à mettre dans les pubs : un par réseau, pour savoir d'où vient chaque prospect. */
+/** Photo de l'ordonnance envoyée par le prospect. */
+function PhotoModal({ lead, onClose }: { lead: ShopLead; onClose: () => void }) {
+  const { data, isLoading } = useQuery({ queryKey: ['leadPhoto', lead.id], queryFn: () => getLeadPhoto(lead.id) });
+  return (
+    <Modal open onClose={onClose} title={tr('ui.Prospects.ordonnanceDe', { name: lead.firstName })} size="lg">
+      {isLoading || !data ? (
+        <div className="flex justify-center py-10"><Spinner /></div>
+      ) : (
+        <img src={data} alt={tr('ui.Prospects.voirOrdonnance')} className="max-h-[75vh] w-full object-contain" />
+      )}
+    </Modal>
+  );
+}
+
+/** Le lien à mettre dans les pubs : un seul pour Facebook, Instagram et WhatsApp. */
 function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClose: () => void }) {
   const toast = useToast();
   const qc = useQueryClient();
@@ -382,7 +409,6 @@ function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClos
     a.download = 'qr-test-de-vue.png';
     a.click();
   }
-  const SOURCES = ['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'WHATSAPP', 'GOOGLE'] as const;
 
   return (
     <Modal open onClose={onClose} title={tr('ui.Prospects.lienDeLaPub')} size="lg">
@@ -390,21 +416,14 @@ function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClos
         <div className="flex justify-center py-8"><Spinner /></div>
       ) : (
         <div className="space-y-4">
-          <p className="text-sm text-content-muted">{tr('ui.Prospects.aideLiens')}</p>
-          <div className="space-y-2">
-            {SOURCES.map((s) => {
-              const url = leadFormUrl(key, s);
-              return (
-                <div key={s} className="flex items-center gap-2 rounded-lg border border-line p-2">
-                  <span className="w-24 shrink-0 text-sm font-semibold text-content">{sourceLabel(s)}</span>
-                  <input readOnly className="input min-w-0 flex-1 py-1.5 text-xs" value={url} onFocus={(e) => e.target.select()} />
-                  <Button variant="outline" className="h-8 shrink-0 px-2.5 text-xs" onClick={() => copy(url)}>
-                    <Copy className="h-3.5 w-3.5" /> {tr('ui.Prospects.copier')}
-                  </Button>
-                </div>
-              );
-            })}
+          <p className="text-sm text-content-muted">{tr('ui.Prospects.aideLienUnique')}</p>
+          <div className="flex flex-col gap-2 rounded-xl border-2 border-primary/40 bg-primary-soft/30 p-3 sm:flex-row sm:items-center">
+            <input readOnly className="input min-w-0 flex-1 font-semibold" value={leadFormUrl(key)} onFocus={(e) => e.target.select()} />
+            <Button className="shrink-0" onClick={() => copy(leadFormUrl(key))}>
+              <Copy className="h-4 w-4" /> {tr('ui.Prospects.copierLeLien')}
+            </Button>
           </div>
+          <p className="text-xs text-content-faint">{tr('ui.Prospects.aideSourceAuto')}</p>
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-3">
             <QrImage value={leadFormUrl(key, 'FLYER')} size={140} />
             <div className="min-w-0 flex-1 space-y-2">

@@ -4104,7 +4104,7 @@
     },
     "TestDeVue": {
       "titre": "Test de vue gratuit",
-      "sousTitre": "Laissez votre numéro : nous vous appelons pour fixer votre passage au magasin.",
+      "sousTitre": "Gratuit et sans obligation d'achat. Laissez votre numéro : on vous appelle pour fixer votre passage au magasin.",
       "lienInvalide": "Ce lien n'est plus valable. Contactez directement le magasin.",
       "remplissezPrenomNumero": "Indiquez votre prénom et un numéro de téléphone complet.",
       "merci": "Merci {{name}} !",
@@ -4119,7 +4119,29 @@
       "apresMidi": "L'après-midi",
       "soir": "Le soir",
       "jeVeuxMonTest": "Je veux mon test gratuit",
-      "mention": "Votre numéro sert seulement à {{store}} pour vous appeler au sujet du test."
+      "mention": "Votre numéro sert seulement à {{store}} pour vous appeler au sujet du test.",
+      "badgeGratuit": "100 % gratuit",
+      "badgeOrdonnance": "Vous avez une ordonnance",
+      "titreOrdonnance": "Vos lunettes, sur ordonnance",
+      "sousTitreOrdonnance": "Envoyez une photo de votre ordonnance si vous voulez. On vous appelle pour choisir votre monture et vos verres.",
+      "choixTest": "Test de vue gratuit",
+      "choixOrdonnance": "J'ai une ordonnance",
+      "photographierOrdonnance": "Photographier mon ordonnance (facultatif)",
+      "photoAjoutee": "Photo de l'ordonnance ajoutée",
+      "votreOrdonnance": "Votre ordonnance",
+      "changer": "Changer",
+      "retirer": "Retirer",
+      "photoImpossible": "Impossible de lire cette photo. Réessayez.",
+      "boutonOrdonnance": "On m'appelle pour mes lunettes",
+      "onVousRappelleOrdonnance": "{{store}} vous appelle très vite pour préparer vos lunettes.",
+      "ours1": "Bonjour ! Lisez la première ligne…",
+      "ours2": "Très bien ! Et celle-ci ?",
+      "ours3": "Encore plus petit…",
+      "ours4": "Ça devient flou ? Faites le test gratuit !",
+      "etape1": "Vous laissez votre numéro",
+      "etape2": "On vous appelle pour fixer l'heure",
+      "etape3": "Vous passez faire votre test de vue",
+      "etape3Ordonnance": "Vous passez choisir vos lunettes"
     },
     "Prospects": {
       "titre": "Prospects · test de vue gratuit",
@@ -4198,7 +4220,14 @@
       "source_AUTRE": "Autre",
       "moment_MATIN": "le matin",
       "moment_APRES_MIDI": "l'après-midi",
-      "moment_SOIR": "le soir"
+      "moment_SOIR": "le soir",
+      "aUneOrdonnance": "A une ordonnance",
+      "testDeVue": "Test de vue",
+      "voirOrdonnance": "Voir l'ordonnance",
+      "ordonnanceDe": "Ordonnance de {{name}}",
+      "aideLienUnique": "Un seul lien pour toute votre pub : collez-le comme « URL du site web » dans Meta. Il marche sur Facebook, Instagram et WhatsApp.",
+      "copierLeLien": "Copier le lien",
+      "aideSourceAuto": "OculoSaaS reconnaît tout seul si la personne vient de Facebook, d'Instagram ou de WhatsApp, quand l'application le permet."
     }
   },
   "shared": {

@@ -4104,7 +4104,7 @@
     },
     "TestDeVue": {
       "titre": "Free eye test",
-      "sousTitre": "Leave your number: we will call you to set a time to visit the store.",
+      "sousTitre": "Free, with no obligation to buy. Leave your number: we will call you to set a time to visit.",
       "lienInvalide": "This link is no longer valid. Please contact the store directly.",
       "remplissezPrenomNumero": "Enter your first name and a full phone number.",
       "merci": "Thank you {{name}}!",
@@ -4119,7 +4119,29 @@
       "apresMidi": "Afternoon",
       "soir": "Evening",
       "jeVeuxMonTest": "I want my free test",
-      "mention": "Your number is only used by {{store}} to call you about the test."
+      "mention": "Your number is only used by {{store}} to call you about the test.",
+      "badgeGratuit": "100% free",
+      "badgeOrdonnance": "You have a prescription",
+      "titreOrdonnance": "Your glasses, from your prescription",
+      "sousTitreOrdonnance": "Send a photo of your prescription if you like. We will call you to choose your frame and lenses.",
+      "choixTest": "Free eye test",
+      "choixOrdonnance": "I have a prescription",
+      "photographierOrdonnance": "Take a photo of my prescription (optional)",
+      "photoAjoutee": "Prescription photo added",
+      "votreOrdonnance": "Your prescription",
+      "changer": "Change",
+      "retirer": "Remove",
+      "photoImpossible": "Could not read this photo. Please try again.",
+      "boutonOrdonnance": "Call me about my glasses",
+      "onVousRappelleOrdonnance": "{{store}} will call you soon to prepare your glasses.",
+      "ours1": "Hello! Read the first line…",
+      "ours2": "Great! And this one?",
+      "ours3": "Even smaller…",
+      "ours4": "Getting blurry? Take the free test!",
+      "etape1": "You leave your number",
+      "etape2": "We call you to set a time",
+      "etape3": "You come for your eye test",
+      "etape3Ordonnance": "You come to choose your glasses"
     },
     "Prospects": {
       "titre": "Leads · free eye test",
@@ -4198,7 +4220,14 @@
       "source_AUTRE": "Other",
       "moment_MATIN": "in the morning",
       "moment_APRES_MIDI": "in the afternoon",
-      "moment_SOIR": "in the evening"
+      "moment_SOIR": "in the evening",
+      "aUneOrdonnance": "Has a prescription",
+      "testDeVue": "Eye test",
+      "voirOrdonnance": "View prescription",
+      "ordonnanceDe": "{{name}}'s prescription",
+      "aideLienUnique": "One link for your whole ad: paste it as the “Website URL” in Meta. It works on Facebook, Instagram and WhatsApp.",
+      "copierLeLien": "Copy link",
+      "aideSourceAuto": "OculoSaaS detects on its own whether the person came from Facebook, Instagram or WhatsApp, when the app allows it."
     }
   },
   "shared": {

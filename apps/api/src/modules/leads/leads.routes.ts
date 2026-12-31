@@ -55,6 +55,15 @@ const publicLeadSchema = z.object({
   consent: z.boolean().optional(),
   fbp: text(200),
   fbc: text(300),
+  /** « J'ai déjà une ordonnance » : la personne vient pour ses lunettes. */
+  hasPrescription: z.boolean().optional(),
+  /** Photo de l'ordonnance, réduite par le navigateur (JPEG/PNG/WebP). */
+  prescriptionPhoto: z
+    .string()
+    .max(1_500_000, 'Photo trop lourde')
+    .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, 'Photo invalide')
+    .optional()
+    .or(z.literal('')),
 });
 
 const empty = (v: string | undefined) => (v ? v : null);
@@ -82,6 +91,7 @@ async function saveLead(
     preferredTime: empty(input.preferredTime),
     message: empty(input.message),
     campaign: empty(input.campaign),
+    prescriptionPhoto: empty(input.prescriptionPhoto),
   };
   if (existing) {
     // Seuls les champs remplis cette fois remplacent les anciens.
@@ -90,6 +100,7 @@ async function saveLead(
       where: { id: existing.id },
       data: {
         ...filled,
+        ...(input.hasPrescription ? { hasPrescription: true } : {}),
         submissions: { increment: 1 },
         // Il redemande : on le remet dans la liste à appeler, sauf s'il est déjà venu.
         ...(['NO_ANSWER', 'NOT_INTERESTED'].includes(existing.status) ? { status: 'NEW' } : {}),
@@ -99,7 +110,7 @@ async function saveLead(
     return { lead, created: false };
   }
   const lead = await db.shopLead.create({
-    data: { ...fields, phoneNormalized: phone.e164, source } as never,
+    data: { ...fields, hasPrescription: Boolean(input.hasPrescription), phoneNormalized: phone.e164, source } as never,
     select: { id: true },
   });
   return { lead, created: true };
@@ -186,7 +197,9 @@ export async function leadsPublicRoutes(app: FastifyInstance): Promise<void> {
         data: {
           kind: 'LEAD_NEW',
           title: 'Nouveau prospect',
-          body: `${input.firstName} ${input.lastName ?? ''}`.trim() + ' demande un test de vue gratuit.',
+          body:
+            `${input.firstName} ${input.lastName ?? ''}`.trim() +
+            (input.hasPrescription ? ' a une ordonnance et veut ses lunettes.' : ' demande un test de vue gratuit.'),
           link: '/optique/prospects',
         } as never,
       });
@@ -275,10 +288,20 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
         },
       ];
     }
-    const [leads, grouped] = await Promise.all([
-      req.db!.shopLead.findMany({ where, orderBy: [{ createdAt: 'desc' }], take: 300 }),
+    const [rows, grouped] = await Promise.all([
+      // La photo d'ordonnance est lourde : elle se charge à part, à la demande.
+      req.db!.shopLead.findMany({ where, orderBy: [{ createdAt: 'desc' }], take: 300, omit: { prescriptionPhoto: true } }),
       req.db!.shopLead.groupBy({ by: ['status'], _count: { _all: true } }),
     ]);
+    const withPhoto = new Set(
+      (
+        await req.db!.shopLead.findMany({
+          where: { id: { in: rows.map((r) => r.id) }, prescriptionPhoto: { not: null } },
+          select: { id: true },
+        })
+      ).map((r) => r.id),
+    );
+    const leads = rows.map((r) => ({ ...r, hasPhoto: withPhoto.has(r.id) }));
     const counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]));
     return reply.send({ leads, counts });
   });
@@ -309,7 +332,15 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
     const t = await prisma.tenant.findUnique({ where: { id: req.auth!.tenantId }, select: { countryCode: true } });
     const src = input.source && (LEAD_SOURCES as readonly string[]).includes(input.source) ? input.source : 'MANUEL';
     const { lead } = await saveLead(req.db!, t?.countryCode ?? null, input, src);
-    return reply.status(201).send({ lead: await req.db!.shopLead.findFirst({ where: { id: lead.id } }) });
+    return reply.status(201).send({ lead: await req.db!.shopLead.findFirst({ where: { id: lead.id }, omit: { prescriptionPhoto: true } }) });
+  });
+
+  /** Photo de l'ordonnance envoyée par le prospect. */
+  app.get('/:id/photo', view, async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const lead = await req.db!.shopLead.findFirst({ where: { id }, select: { prescriptionPhoto: true } });
+    if (!lead?.prescriptionPhoto) throw notFound('Pas de photo');
+    return reply.send({ photo: lead.prescriptionPhoto });
   });
 
   /** Résultat d'un appel : compte l'appel, change l'étape, garde une trace. */
@@ -332,6 +363,7 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
         ...(input.outcome === 'APPOINTMENT' ? { appointmentAt: toDate(input.appointmentAt) } : {}),
         notes: appendNote(lead.notes, line),
       },
+      omit: { prescriptionPhoto: true },
     });
     return reply.send({ lead: updated });
   });
@@ -349,7 +381,7 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
       },
     });
     if (res.count === 0) throw notFound('Prospect introuvable');
-    return reply.send({ lead: await req.db!.shopLead.findFirst({ where: { id } }) });
+    return reply.send({ lead: await req.db!.shopLead.findFirst({ where: { id }, omit: { prescriptionPhoto: true } }) });
   });
 
   /**
@@ -387,9 +419,22 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
         customerId = created.id;
       }
     }
+    // Ordonnance envoyée en photo : elle rejoint le dossier du nouveau client.
+    if (lead.prescriptionPhoto && !lead.customerId) {
+      await req.db!.opticalPrescription.create({
+        data: {
+          customerId,
+          kind: 'ORDONNANCE',
+          photoUrl: lead.prescriptionPhoto,
+          notes: 'Photo envoyée par le client depuis le formulaire de la pub',
+          createdById: req.auth!.userId,
+        } as never,
+      });
+    }
     const updated = await req.db!.shopLead.update({
       where: { id },
       data: { status: 'CONVERTED', customerId, notes: appendNote(lead.notes, 'Devenu client') },
+      omit: { prescriptionPhoto: true },
     });
     return reply.send({ lead: updated, customerId });
   });

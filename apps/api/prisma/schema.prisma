@@ -3037,6 +3037,10 @@ model ShopLead {
   customerId      String?
   /// Nombre de fois où le formulaire a été rempli avec ce numéro.
   submissions     Int       @default(1)
+  /// La personne a déjà une ordonnance (elle vient pour ses lunettes).
+  hasPrescription Boolean   @default(false)
+  /// Photo de l'ordonnance envoyée depuis le formulaire (data URL réduite).
+  prescriptionPhoto String?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 

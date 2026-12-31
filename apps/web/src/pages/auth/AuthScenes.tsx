@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { Mascot, type MascotFrame } from '../../components/brand/Mascot';
 
 /** Bulle de dialogue du nounours (blanche, ombre décalée violette). */
-export function SpeechBubble({ text, className }: { text: string; className?: string }) {
+export function SpeechBubble({ text, className, accent }: { text: string; className?: string; accent?: string }) {
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.p
@@ -15,9 +15,11 @@ export function SpeechBubble({ text, className }: { text: string; className?: st
         exit={{ opacity: 0, y: -6, transition: { duration: 0.15 } }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
         className={clsx(
-          'rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold leading-snug text-[#120a2b] shadow-[5px_5px_0_#7c3aed] sm:text-base',
+          'rounded-2xl bg-white px-4 py-2.5 text-sm font-semibold leading-snug text-[#120a2b] sm:text-base',
+          !accent && 'shadow-[5px_5px_0_#7c3aed]',
           className,
         )}
+        style={accent ? { boxShadow: `5px 5px 0 ${accent}` } : undefined}
       >
         {text}
       </motion.p>
@@ -61,20 +63,32 @@ const READ_STEPS = [
   { row: 5, angle: -15, say: 'auth.arcade.read4' },
 ];
 
-/** Connexion : le nounours fait lire le tableau d'acuité, ligne après ligne. */
-export function EyeChartScene({ compact }: { compact?: boolean }) {
+/**
+ * Connexion : le nounours fait lire le tableau d'acuité, ligne après ligne.
+ * Réutilisée sur la page « test de vue gratuit » d'un magasin, avec ses
+ * propres répliques (`lines`, 4 phrases) et sa couleur (`accent`).
+ */
+export function EyeChartScene({ compact, lines, accent }: { compact?: boolean; lines?: string[]; accent?: string }) {
   const { t } = useTranslation();
-  const step = READ_STEPS[useStep(READ_STEPS.length, 2200)];
+  const index = useStep(READ_STEPS.length, 2200);
+  const step = READ_STEPS[index];
+  const say = lines?.[index] ?? t(step.say);
   return (
     <div className={sized(compact, 'relative h-[230px] w-full max-w-[540px] sm:h-[290px]')}>
       {/* Tableau d'acuité au mur */}
       <div
         className={sized(
           compact,
-          'absolute left-0 top-6 w-[140px] rounded-[20px] border-2 border-white/10 bg-white px-3 pb-3 pt-2.5 text-[#120a2b] shadow-[6px_6px_0_#7c3aed] sm:top-8 sm:w-[190px] sm:px-4',
+          clsx(
+            'absolute left-0 top-6 w-[140px] rounded-[20px] border-2 border-white/10 bg-white px-3 pb-3 pt-2.5 text-[#120a2b] sm:top-8 sm:w-[190px] sm:px-4',
+            !accent && 'shadow-[6px_6px_0_#7c3aed]',
+          ),
         )}
+        style={accent ? { boxShadow: `6px 6px 0 ${accent}` } : undefined}
       >
-        <p className="mb-1 text-center text-[9px] font-bold uppercase tracking-[0.25em] text-[#7c3aed]">{t('auth.arcade.chart')}</p>
+        <p className="mb-1 text-center text-[9px] font-bold uppercase tracking-[0.25em] text-[#7c3aed]" style={accent ? { color: accent } : undefined}>
+          {t('auth.arcade.chart')}
+        </p>
         {CHART.map((r, i) => (
           <div
             key={r.l}
@@ -86,14 +100,21 @@ export function EyeChartScene({ compact }: { compact?: boolean }) {
           >
             {r.l}
             {i === step.row && (
-              <span className="absolute right-1 font-sans text-[8px] font-bold text-[#7c3aed] sm:text-[9px]">{r.score}</span>
+              <span className="absolute right-1 font-sans text-[8px] font-bold text-[#7c3aed] sm:text-[9px]" style={accent ? { color: accent } : undefined}>
+                {r.score}
+              </span>
             )}
           </div>
         ))}
       </div>
       {/* Le nounours et sa baguette */}
-      <Mascot pose="point" pointAngle={step.angle} className={sized(compact, 'absolute bottom-0 right-0 w-[250px] sm:w-[350px]')} />
-      <SpeechBubble text={t(step.say)} className={sized(compact, 'absolute right-0 top-0 max-w-[200px] rounded-br-sm sm:max-w-[240px]')} />
+      <Mascot
+        pose="point"
+        pointAngle={step.angle}
+        frame={accent ? { shape: 'round', color: accent } : undefined}
+        className={sized(compact, 'absolute bottom-0 right-0 w-[250px] sm:w-[350px]')}
+      />
+      <SpeechBubble text={say} accent={accent} className={sized(compact, 'absolute right-0 top-0 max-w-[200px] rounded-br-sm sm:max-w-[240px]')} />
     </div>
   );
 }

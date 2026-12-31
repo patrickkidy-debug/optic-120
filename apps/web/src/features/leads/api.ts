@@ -20,6 +20,10 @@ export interface ShopLead {
   notes: string | null;
   customerId: string | null;
   submissions: number;
+  /** A déjà une ordonnance (vient pour ses lunettes). */
+  hasPrescription: boolean;
+  /** Une photo d'ordonnance a été envoyée (chargée à part). */
+  hasPhoto?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -66,6 +70,11 @@ export async function logLeadCall(
 export async function convertLead(id: string, branchId?: string | null): Promise<{ lead: ShopLead; customerId: string }> {
   const { data } = await api.post(`/leads/${id}/convert`, branchId ? { branchId } : {});
   return data;
+}
+
+export async function getLeadPhoto(id: string): Promise<string> {
+  const { data } = await api.get<{ photo: string }>(`/leads/${id}/photo`);
+  return data.photo;
 }
 
 export async function deleteLead(id: string): Promise<void> {
