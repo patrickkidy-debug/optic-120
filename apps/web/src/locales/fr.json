@@ -4104,11 +4104,11 @@
     },
     "TestDeVue": {
       "titre": "Réserve ton test de vue gratuit",
-      "sousTitre": "Gratuit et sans obligation d'achat. Laissez votre numéro : on vous appelle pour fixer votre passage au magasin.",
+      "sousTitre": "Gratuit et sans obligation d'achat. Choisissez votre jour et votre heure : on vous appelle pour confirmer.",
       "lienInvalide": "Ce lien n'est plus valable. Contactez directement le magasin.",
       "remplissezPrenomNumero": "Indiquez votre prénom et un numéro de téléphone complet.",
       "merci": "Merci {{name}} !",
-      "onVousRappelle": "{{store}} vous appelle très vite pour fixer votre test de vue.",
+      "onVousRappelle": "Votre créneau est noté. {{store}} vous appelle pour confirmer votre test de vue.",
       "laissezVotreNumero": "Réservez votre test en 30 secondes",
       "prenom": "Prénom *",
       "nom": "Nom",
@@ -4133,7 +4133,7 @@
       "retirer": "Retirer",
       "photoImpossible": "Impossible de lire cette photo. Réessayez.",
       "boutonOrdonnance": "On m'appelle pour mes lunettes",
-      "onVousRappelleOrdonnance": "{{store}} vous appelle très vite pour préparer vos lunettes.",
+      "onVousRappelleOrdonnance": "Votre créneau est noté. {{store}} vous appelle pour confirmer votre passage avec votre ordonnance.",
       "ours1": "Bonjour ! Lisez la première ligne…",
       "ours2": "Très bien ! Et celle-ci ?",
       "ours3": "Encore plus petit…",
@@ -4144,7 +4144,13 @@
       "etape3Ordonnance": "Vous passez choisir vos lunettes",
       "vraiNom": "Écrivez votre vrai prénom et nom, avec des lettres seulement (ex : Awa Koné). On vous appelle avec ce nom.",
       "numeroIvoirien": "Numéro à 10 chiffres, ex : 07 12 34 56 78.",
-      "astuceNom": "Mettez votre vrai prénom et nom : c'est avec lui qu'on vous appelle."
+      "astuceNom": "Mettez votre vrai prénom et nom : c'est avec lui qu'on vous appelle.",
+      "choisissezJour": "Quel jour voulez-vous passer au magasin ? *",
+      "choisissezHeure": "À quelle heure ?",
+      "choisissezCreneau": "Choisissez le jour et l'heure de votre passage au magasin.",
+      "creneauReserve": "📅 {{date}} à {{time}}",
+      "aujourdhui": "Aujourd'hui",
+      "demain": "Demain"
     },
     "Prospects": {
       "titre": "Prospects · test de vue gratuit",
@@ -4232,7 +4238,10 @@
       "copierLeLien": "Copier le lien",
       "aideSourceAuto": "OculoSaaS reconnaît tout seul si la personne vient de Facebook, d'Instagram ou de WhatsApp, quand l'application le permet.",
       "messageWhatsappOrdonnance": "Bonjour {{name}} 👋 Ici {{store}}.\nNous avons bien reçu votre demande pour vos lunettes sur ordonnance 👓\n\nVenez avec votre ordonnance : on vous aide à choisir la monture et les verres sur place.\n{{address}}\nVous préférez passer aujourd'hui ou demain ? Plutôt le matin ou l'après-midi ?\nRépondez simplement ici, on vous attend 🙂",
-      "messageAdresse": "📍 {{address}}\n"
+      "messageAdresse": "📍 {{address}}\n",
+      "souhaitePasser": "Souhaite passer le {{date}} (à confirmer)",
+      "messageWhatsappCreneau": "Bonjour {{name}} 👋 Ici {{store}}.\nMerci, votre test de vue gratuit est réservé pour le {{date}} ✅\n\nLe test est gratuit et sans obligation d'achat.\n{{address}}\nPouvez-vous nous confirmer que vous serez là ? Répondez simplement OUI ici 🙂\nSi l'heure ne vous convient plus, dites-nous quand passer.",
+      "messageWhatsappCreneauOrdonnance": "Bonjour {{name}} 👋 Ici {{store}}.\nMerci, votre passage pour vos lunettes sur ordonnance est noté pour le {{date}} 👓\n\nVenez avec votre ordonnance : on vous aide à choisir la monture et les verres sur place.\n{{address}}\nPouvez-vous nous confirmer que vous serez là ? Répondez simplement OUI ici 🙂\nSi l'heure ne vous convient plus, dites-nous quand passer."
     }
   },
   "shared": {

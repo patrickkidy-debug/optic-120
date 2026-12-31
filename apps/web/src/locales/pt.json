@@ -4104,11 +4104,11 @@
     },
     "TestDeVue": {
       "titre": "Marca o teu exame de vista grátis",
-      "sousTitre": "Grátis e sem obrigação de compra. Deixe o seu número: ligamos para marcar a sua visita.",
+      "sousTitre": "Grátis e sem obrigação de compra. Escolha o dia e a hora: ligamos-lhe para confirmar.",
       "lienInvalide": "Este link já não é válido. Contacte diretamente a loja.",
       "remplissezPrenomNumero": "Indique o seu nome e um número de telefone completo.",
       "merci": "Obrigado {{name}}!",
-      "onVousRappelle": "{{store}} vai ligar-lhe em breve para marcar o seu exame.",
+      "onVousRappelle": "O seu horário ficou registado. A {{store}} liga-lhe para confirmar o exame de vista.",
       "laissezVotreNumero": "Reserve o seu exame em 30 segundos",
       "prenom": "Nome *",
       "nom": "Apelido",
@@ -4133,7 +4133,7 @@
       "retirer": "Retirar",
       "photoImpossible": "Não foi possível ler esta foto. Tente novamente.",
       "boutonOrdonnance": "Liguem-me para os meus óculos",
-      "onVousRappelleOrdonnance": "{{store}} vai ligar-lhe em breve para preparar os seus óculos.",
+      "onVousRappelleOrdonnance": "O seu horário ficou registado. A {{store}} liga-lhe para confirmar a visita com a sua receita.",
       "ours1": "Olá! Leia a primeira linha…",
       "ours2": "Muito bem! E esta?",
       "ours3": "Ainda mais pequeno…",
@@ -4144,7 +4144,13 @@
       "etape3Ordonnance": "Vem escolher os seus óculos",
       "vraiNom": "Escreva o seu verdadeiro nome e apelido, só com letras (ex.: Awa Koné). Vamos ligar-lhe com este nome.",
       "numeroIvoirien": "Número com 10 dígitos, ex.: 07 12 34 56 78.",
-      "astuceNom": "Use o seu nome verdadeiro: é com ele que lhe ligamos."
+      "astuceNom": "Use o seu nome verdadeiro: é com ele que lhe ligamos.",
+      "choisissezJour": "Em que dia quer passar na loja? *",
+      "choisissezHeure": "A que horas?",
+      "choisissezCreneau": "Escolha o dia e a hora da sua visita à loja.",
+      "creneauReserve": "📅 {{date}} às {{time}}",
+      "aujourdhui": "Hoje",
+      "demain": "Amanhã"
     },
     "Prospects": {
       "titre": "Leads · exame grátis",
@@ -4232,7 +4238,10 @@
       "copierLeLien": "Copiar link",
       "aideSourceAuto": "O OculoSaaS deteta sozinho se a pessoa vem do Facebook, Instagram ou WhatsApp, quando a aplicação o permite.",
       "messageWhatsappOrdonnance": "Olá {{name}} 👋 Aqui é a {{store}}.\nRecebemos o seu pedido de óculos com receita 👓\n\nTraga a sua receita: ajudamos a escolher a armação e as lentes na loja.\n{{address}}\nPrefere passar hoje ou amanhã? De manhã ou à tarde?\nResponda aqui, esperamos por si 🙂",
-      "messageAdresse": "📍 {{address}}\n"
+      "messageAdresse": "📍 {{address}}\n",
+      "souhaitePasser": "Quer passar em {{date}} (a confirmar)",
+      "messageWhatsappCreneau": "Olá {{name}} 👋 Aqui é a {{store}}.\nObrigado, o seu exame de vista grátis está marcado para {{date}} ✅\n\nO exame é grátis e sem obrigação de compra.\n{{address}}\nPode confirmar que vem? Responda SIM aqui 🙂\nSe a hora já não lhe der jeito, diga-nos quando quer passar.",
+      "messageWhatsappCreneauOrdonnance": "Olá {{name}} 👋 Aqui é a {{store}}.\nObrigado, a sua visita para óculos com receita está marcada para {{date}} 👓\n\nTraga a sua receita: ajudamos a escolher a armação e as lentes na loja.\n{{address}}\nPode confirmar que vem? Responda SIM aqui 🙂\nSe a hora já não lhe der jeito, diga-nos quando quer passar."
     }
   },
   "shared": {

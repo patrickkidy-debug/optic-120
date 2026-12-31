@@ -6,6 +6,7 @@ import { getPublicLeadForm, sendPublicLead, type LeadFormStore } from '../../fea
 import { apiErrorMessage } from '../../lib/api';
 import { isRealName, isValidCiPhone } from '../../lib/real-name';
 import { fileToResizedDataUrl } from '../../lib/image';
+import { slotsFor, visitDays } from '../../lib/visit-slots';
 import { tr } from '../../lib/tr';
 import { trackPixelEvent } from '../../lib/pixel';
 import { Mascot } from '../../components/brand/Mascot';
@@ -57,6 +58,10 @@ export function TestDeVuePage() {
   const [photoBusy, setPhotoBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', area: '', preferredTime: '', website: '' });
+  const days = useMemo(() => visitDays(), []);
+  const [visitDay, setVisitDay] = useState('');
+  const [visitTime, setVisitTime] = useState('');
+  const times = useMemo(() => (visitDay ? slotsFor(visitDay) : []), [visitDay]);
 
   useEffect(() => {
     getPublicLeadForm(key)
@@ -112,6 +117,10 @@ export function TestDeVuePage() {
       setError(tr('ui.TestDeVue.numeroIvoirien'));
       return;
     }
+    if (!visitDay || !visitTime) {
+      setError(tr('ui.TestDeVue.choisissezCreneau'));
+      return;
+    }
     setSending(true);
     const consent = Boolean(store?.pixel);
     const eventId = `lead_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
@@ -119,6 +128,8 @@ export function TestDeVuePage() {
     try {
       await sendPublicLead(key, {
         ...form,
+        visitDay,
+        visitTime,
         source: detectSource(sp),
         campaign: sp.get('utm_campaign') ?? '',
         hasPrescription: withRx,
@@ -218,6 +229,11 @@ export function TestDeVuePage() {
               <p className="mx-auto mt-2 max-w-sm text-slate-600">
                 {isRx ? tr('ui.TestDeVue.onVousRappelleOrdonnance', { store: store.name }) : tr('ui.TestDeVue.onVousRappelle', { store: store.name })}
               </p>
+              {visitDay && visitTime && (
+                <p className="mx-auto mt-3 inline-block rounded-xl px-4 py-2 text-base font-black text-white" style={{ background: accent }}>
+                  {tr('ui.TestDeVue.creneauReserve', { date: dayLabel(visitDay, true), time: visitTime.replace(':', 'h') })}
+                </p>
+              )}
               {store.location && (
                 <p className="mx-auto mt-4 flex max-w-sm items-start justify-center gap-1.5 text-sm text-slate-500">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {store.location}
@@ -251,6 +267,48 @@ export function TestDeVuePage() {
               <p className="-mt-1 text-xs text-neutral-500">{tr('ui.TestDeVue.astuceNom')}</p>
               <input className={input} placeholder={tr('ui.TestDeVue.telephone')} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} />
               <input className={input} placeholder={tr('ui.TestDeVue.quartier')} value={form.area} onChange={set('area')} />
+              {/* Jour et heure de passage au magasin */}
+              <div>
+                <p className="mb-2 text-sm font-bold">{tr('ui.TestDeVue.choisissezJour')}</p>
+                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+                  {days.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => { setVisitDay(d); setVisitTime(''); }}
+                      className={clsx(
+                        'shrink-0 rounded-xl border-2 px-3 py-2 text-center text-sm font-bold leading-tight transition',
+                        visitDay === d ? 'border-transparent text-white' : 'border-neutral-200 bg-white text-neutral-800',
+                      )}
+                      style={visitDay === d ? { background: accent } : undefined}
+                    >
+                      {dayLabel(d)}
+                    </button>
+                  ))}
+                </div>
+                {visitDay && (
+                  <>
+                    <p className="mb-2 mt-3 text-sm font-bold">{tr('ui.TestDeVue.choisissezHeure')}</p>
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
+                      {times.map((h) => (
+                        <button
+                          key={h}
+                          type="button"
+                          onClick={() => setVisitTime(h)}
+                          className={clsx(
+                            'rounded-lg border-2 py-2 text-sm font-bold transition',
+                            visitTime === h ? 'border-transparent text-white' : 'border-neutral-200 bg-white text-neutral-800',
+                          )}
+                          style={visitTime === h ? { background: accent } : undefined}
+                        >
+                          {h.replace(':', 'h')}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+
               <select className={input} value={form.preferredTime} onChange={set('preferredTime')}>
                 <option value="">{tr('ui.TestDeVue.quandVousAppeler')}</option>
                 <option value="MATIN">{tr('ui.TestDeVue.matin')}</option>
@@ -357,4 +415,17 @@ export function TestDeVuePage() {
       </main>
     </div>
   );
+}
+
+/** « Auj. », « Demain », sinon « mer. 7 janv. » (long : « mercredi 7 janvier »). Jours en heure de Daloa (GMT). */
+function dayLabel(day: string, long = false): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  const today = new Date();
+  const t0 = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const diff = Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - t0) / 86_400_000);
+  const lang = document.documentElement.lang || 'fr';
+  const full = new Intl.DateTimeFormat(lang, long ? { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' } : { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
+  if (diff === 0) return long ? `${tr('ui.TestDeVue.aujourdhui')} (${full})` : tr('ui.TestDeVue.aujourdhui');
+  if (diff === 1) return long ? `${tr('ui.TestDeVue.demain')} (${full})` : tr('ui.TestDeVue.demain');
+  return full;
 }

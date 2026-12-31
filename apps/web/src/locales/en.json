@@ -4104,11 +4104,11 @@
     },
     "TestDeVue": {
       "titre": "Book your free eye test",
-      "sousTitre": "Free, with no obligation to buy. Leave your number: we will call you to set a time to visit.",
+      "sousTitre": "Free, with no obligation to buy. Pick your day and time: we'll call you to confirm.",
       "lienInvalide": "This link is no longer valid. Please contact the store directly.",
       "remplissezPrenomNumero": "Enter your first name and a full phone number.",
       "merci": "Thank you {{name}}!",
-      "onVousRappelle": "{{store}} will call you soon to book your eye test.",
+      "onVousRappelle": "Your slot is saved. {{store}} will call you to confirm your eye test.",
       "laissezVotreNumero": "Book your test in 30 seconds",
       "prenom": "First name *",
       "nom": "Last name",
@@ -4133,7 +4133,7 @@
       "retirer": "Remove",
       "photoImpossible": "Could not read this photo. Please try again.",
       "boutonOrdonnance": "Call me about my glasses",
-      "onVousRappelleOrdonnance": "{{store}} will call you soon to prepare your glasses.",
+      "onVousRappelleOrdonnance": "Your slot is saved. {{store}} will call you to confirm your visit with your prescription.",
       "ours1": "Hello! Read the first line…",
       "ours2": "Great! And this one?",
       "ours3": "Even smaller…",
@@ -4144,7 +4144,13 @@
       "etape3Ordonnance": "You come to choose your glasses",
       "vraiNom": "Please enter your real first and last name, letters only (e.g. Awa Koné). We will call you by this name.",
       "numeroIvoirien": "10-digit number, e.g. 07 12 34 56 78.",
-      "astuceNom": "Use your real name: it's the name we'll call you by."
+      "astuceNom": "Use your real name: it's the name we'll call you by.",
+      "choisissezJour": "Which day would you like to come to the store? *",
+      "choisissezHeure": "At what time?",
+      "choisissezCreneau": "Choose the day and time of your visit to the store.",
+      "creneauReserve": "📅 {{date}} at {{time}}",
+      "aujourdhui": "Today",
+      "demain": "Tomorrow"
     },
     "Prospects": {
       "titre": "Leads · free eye test",
@@ -4232,7 +4238,10 @@
       "copierLeLien": "Copy link",
       "aideSourceAuto": "OculoSaaS detects on its own whether the person came from Facebook, Instagram or WhatsApp, when the app allows it.",
       "messageWhatsappOrdonnance": "Hello {{name}} 👋 This is {{store}}.\nWe received your request for prescription glasses 👓\n\nBring your prescription: we'll help you choose the frame and lenses in store.\n{{address}}\nWould you rather come today or tomorrow? Morning or afternoon?\nJust reply here, we look forward to seeing you 🙂",
-      "messageAdresse": "📍 {{address}}\n"
+      "messageAdresse": "📍 {{address}}\n",
+      "souhaitePasser": "Wants to come on {{date}} (to confirm)",
+      "messageWhatsappCreneau": "Hello {{name}} 👋 This is {{store}}.\nThank you, your free eye test is booked for {{date}} ✅\n\nThe test is free, with no obligation to buy.\n{{address}}\nCan you confirm you'll be there? Just reply YES here 🙂\nIf the time no longer suits you, tell us when to come.",
+      "messageWhatsappCreneauOrdonnance": "Hello {{name}} 👋 This is {{store}}.\nThank you, your visit for prescription glasses is booked for {{date}} 👓\n\nBring your prescription: we'll help you choose the frame and lenses in store.\n{{address}}\nCan you confirm you'll be there? Just reply YES here 🙂\nIf the time no longer suits you, tell us when to come."
     }
   },
   "shared": {

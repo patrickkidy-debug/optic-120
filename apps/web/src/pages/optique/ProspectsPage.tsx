@@ -105,11 +105,17 @@ export function ProspectsPage() {
     const address = shopAddress?.trim();
     openWhatsappText(
       leadPhoneOf(l),
-      tr(l.hasPrescription ? 'ui.Prospects.messageWhatsappOrdonnance' : 'ui.Prospects.messageWhatsapp', {
-        name: l.firstName,
-        store: user?.tenantName ?? '',
-        address: address ? tr('ui.Prospects.messageAdresse', { address }) : '',
-      }),
+      tr(
+        l.appointmentAt && l.status !== 'CAME' && l.status !== 'CONVERTED'
+          ? l.hasPrescription ? 'ui.Prospects.messageWhatsappCreneauOrdonnance' : 'ui.Prospects.messageWhatsappCreneau'
+          : l.hasPrescription ? 'ui.Prospects.messageWhatsappOrdonnance' : 'ui.Prospects.messageWhatsapp',
+        {
+          name: l.firstName,
+          store: user?.tenantName ?? '',
+          address: address ? tr('ui.Prospects.messageAdresse', { address }) : '',
+          date: l.appointmentAt ? formatDateTime(l.appointmentAt) : '',
+        },
+      ),
     );
   }
 
@@ -213,6 +219,11 @@ export function ProspectsPage() {
                     <CalendarClock className="h-3.5 w-3.5" /> {tr('ui.Prospects.rappelerLe', { date: formatDateTime(l.nextCallAt) })}
                   </p>
                 )}
+                {l.status !== 'APPOINTMENT' && l.status !== 'CAME' && l.status !== 'CONVERTED' && l.appointmentAt && (
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-accent">
+                    <CalendarClock className="h-3.5 w-3.5" /> {tr('ui.Prospects.souhaitePasser', { date: formatDateTime(l.appointmentAt) })}
+                  </p>
+                )}
                 {l.status === 'APPOINTMENT' && l.appointmentAt && (
                   <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-accent">
                     <CalendarClock className="h-3.5 w-3.5" /> {tr('ui.Prospects.rdvLe', { date: formatDateTime(l.appointmentAt) })}
@@ -304,7 +315,11 @@ function CallModal({ lead, onClose, onSaved }: { lead: ShopLead; onClose: () => 
             <button
               key={o}
               type="button"
-              onClick={() => setOutcome(o)}
+              onClick={() => {
+                setOutcome(o);
+                // Rendez-vous : on reprend le créneau choisi par le client sur la page.
+                if (o === 'APPOINTMENT' && !when && lead.appointmentAt) setWhen(toLocalInput(lead.appointmentAt));
+              }}
               className={
                 outcome === o
                   ? 'rounded-xl border-2 border-primary bg-primary-soft px-3 py-2.5 text-left text-sm font-semibold text-primary'
@@ -466,4 +481,11 @@ function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClos
 /** Numéro à composer : le format international (+225…) si connu, sinon tel que saisi. */
 function leadPhoneOf(l: ShopLead): string {
   return l.phoneNormalized || l.phone;
+}
+
+/** Date ISO → valeur d'un champ « datetime-local » (heure de l'appareil). */
+function toLocalInput(iso: string): string {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }

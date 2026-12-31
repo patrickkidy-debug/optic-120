@@ -58,6 +58,26 @@ export function isRealName(raw: string | null | undefined): boolean {
   if (/(.)\1\1/.test(plain)) return false;
   return !s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[ '’.-]+/).every((w) => !w || FAKE_NAMES.has(w));
 }
+/**
+ * Créneau de passage choisi par le visiteur (heure de Daloa = GMT).
+ * Lundi–vendredi 9 h–18 h, samedi 9 h–14 h, fermé le dimanche, par demi-heure,
+ * au plus tôt dans 1 h et au plus tard dans 15 jours. Même règle que l'écran
+ * (web/src/lib/visit-slots.ts).
+ */
+export function visitSlot(day: string | undefined, time: string | undefined, now = new Date()): Date | null {
+  if (!day && !time) return null;
+  const bad = () => badRequest('Choisissez un jour et une heure d\'ouverture du magasin.');
+  if (!day || !time || !/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{2}:(00|30)$/.test(time)) throw bad();
+  const at = new Date(`${day}T${time}:00Z`);
+  if (Number.isNaN(at.getTime())) throw bad();
+  const wd = at.getUTCDay();
+  const minutes = at.getUTCHours() * 60 + at.getUTCMinutes();
+  const close = wd === 6 ? 14 * 60 : 18 * 60;
+  if (wd === 0 || minutes < 9 * 60 || minutes + 30 > close) throw bad();
+  if (at.getTime() < now.getTime() + 55 * 60_000 || at.getTime() > now.getTime() + 15 * 86_400_000) throw bad();
+  return at;
+}
+
 const NAME_ERROR = 'Écrivez votre vrai prénom (des lettres seulement, ex : Awa, Konan).';
 const LAST_NAME_ERROR = 'Écrivez votre vrai nom (des lettres seulement) ou laissez la case vide.';
 
@@ -94,6 +114,9 @@ const publicLeadSchema = z.object({
   phone: z.string().trim().min(6, 'Votre numéro est obligatoire').max(30),
   area: text(80),
   preferredTime: z.enum(PREFERRED_TIMES).optional().or(z.literal('')),
+  /** Jour (AAAA-MM-JJ) et heure (HH:MM) où la personne veut passer au magasin. */
+  visitDay: text(10),
+  visitTime: text(5),
   message: text(500),
   source: text(40),
   campaign: text(80),
@@ -132,6 +155,7 @@ async function saveLead(
 ): Promise<{ lead: { id: string }; created: boolean }> {
   const phone = leadPhone(input.phone, countryCode);
   if (!phone.ok) throw badRequest(phone.error);
+  const visitAt = visitSlot(input.visitDay || undefined, input.visitTime || undefined);
   const existing = await db.shopLead.findFirst({ where: { phoneNormalized: phone.e164 } });
   const fields = {
     firstName: input.firstName.trim().replace(/\s+/g, ' '),
@@ -142,6 +166,7 @@ async function saveLead(
     message: empty(input.message),
     campaign: empty(input.campaign),
     prescriptionPhoto: empty(input.prescriptionPhoto),
+    appointmentAt: visitAt,
   };
   if (existing) {
     // Seuls les champs remplis cette fois remplacent les anciens.
