@@ -4112,7 +4112,7 @@
       "laissezVotreNumero": "Book your test in 30 seconds",
       "prenom": "First name *",
       "nom": "Last name",
-      "telephone": "Phone (WhatsApp) *",
+      "telephone": "WhatsApp phone * (e.g. 07 12 34 56 78)",
       "quartier": "Area or town",
       "quandVousAppeler": "When should we call you?",
       "matin": "Morning",
@@ -4141,7 +4141,10 @@
       "etape1": "You leave your number",
       "etape2": "We call you to set a time",
       "etape3": "You come for your eye test",
-      "etape3Ordonnance": "You come to choose your glasses"
+      "etape3Ordonnance": "You come to choose your glasses",
+      "vraiNom": "Please enter your real first and last name, letters only (e.g. Awa Koné). We will call you by this name.",
+      "numeroIvoirien": "10-digit number, e.g. 07 12 34 56 78.",
+      "astuceNom": "Use your real name: it's the name we'll call you by."
     },
     "Prospects": {
       "titre": "Leads · free eye test",
@@ -4160,7 +4163,7 @@
       "aucunProspect": "No leads here",
       "aideVide": "Put the ad link in your Facebook, Instagram, TikTok or WhatsApp ads: everyone who leaves a number shows up here.",
       "devenuClient": "Customer record created",
-      "messageWhatsapp": "Hello {{name}}, this is {{store}}. You asked for a free eye test. When can you come to the store?",
+      "messageWhatsapp": "Hello {{name}} 👋 This is {{store}}.\nThank you for requesting a free eye test!\n\n✅ The test is free, with no obligation to buy.\n{{address}}\nWould you rather come today or tomorrow? Morning or afternoon?\nJust reply here and we'll book your slot 🙂",
       "recuLe": "Received {{date}}",
       "appelerLe": "Call {{moment}}",
       "nbAppels": "{{n}} call(s)",
@@ -4227,7 +4230,9 @@
       "ordonnanceDe": "{{name}}'s prescription",
       "aideLienUnique": "One link for your whole ad: paste it as the “Website URL” in Meta. It works on Facebook, Instagram and WhatsApp.",
       "copierLeLien": "Copy link",
-      "aideSourceAuto": "OculoSaaS detects on its own whether the person came from Facebook, Instagram or WhatsApp, when the app allows it."
+      "aideSourceAuto": "OculoSaaS detects on its own whether the person came from Facebook, Instagram or WhatsApp, when the app allows it.",
+      "messageWhatsappOrdonnance": "Hello {{name}} 👋 This is {{store}}.\nWe received your request for prescription glasses 👓\n\nBring your prescription: we'll help you choose the frame and lenses in store.\n{{address}}\nWould you rather come today or tomorrow? Morning or afternoon?\nJust reply here, we look forward to seeing you 🙂",
+      "messageAdresse": "📍 {{address}}\n"
     }
   },
   "shared": {

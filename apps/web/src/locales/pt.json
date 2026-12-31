@@ -4112,7 +4112,7 @@
       "laissezVotreNumero": "Reserve o seu exame em 30 segundos",
       "prenom": "Nome *",
       "nom": "Apelido",
-      "telephone": "Telefone (WhatsApp) *",
+      "telephone": "Telefone WhatsApp * (ex.: 07 12 34 56 78)",
       "quartier": "Bairro ou cidade",
       "quandVousAppeler": "Quando lhe ligamos?",
       "matin": "De manhã",
@@ -4141,7 +4141,10 @@
       "etape1": "Deixa o seu número",
       "etape2": "Ligamos para marcar a hora",
       "etape3": "Vem fazer o seu exame",
-      "etape3Ordonnance": "Vem escolher os seus óculos"
+      "etape3Ordonnance": "Vem escolher os seus óculos",
+      "vraiNom": "Escreva o seu verdadeiro nome e apelido, só com letras (ex.: Awa Koné). Vamos ligar-lhe com este nome.",
+      "numeroIvoirien": "Número com 10 dígitos, ex.: 07 12 34 56 78.",
+      "astuceNom": "Use o seu nome verdadeiro: é com ele que lhe ligamos."
     },
     "Prospects": {
       "titre": "Leads · exame grátis",
@@ -4160,7 +4163,7 @@
       "aucunProspect": "Nenhum lead aqui",
       "aideVide": "Coloque o link nos seus anúncios Facebook, Instagram, TikTok ou WhatsApp: quem deixar o número aparece aqui.",
       "devenuClient": "Ficha de cliente criada",
-      "messageWhatsapp": "Olá {{name}}, é a {{store}}. Pediu um exame de vista grátis. Quando pode passar na loja?",
+      "messageWhatsapp": "Olá {{name}} 👋 Aqui é a {{store}}.\nObrigado pelo seu pedido de exame de vista grátis!\n\n✅ O exame é grátis e sem obrigação de compra.\n{{address}}\nPrefere passar hoje ou amanhã? De manhã ou à tarde?\nResponda aqui e reservamos o seu horário 🙂",
       "recuLe": "Recebido em {{date}}",
       "appelerLe": "Ligar {{moment}}",
       "nbAppels": "{{n}} chamada(s)",
@@ -4227,7 +4230,9 @@
       "ordonnanceDe": "Receita de {{name}}",
       "aideLienUnique": "Um só link para todo o anúncio: cole-o como «URL do site» na Meta. Funciona no Facebook, Instagram e WhatsApp.",
       "copierLeLien": "Copiar link",
-      "aideSourceAuto": "O OculoSaaS deteta sozinho se a pessoa vem do Facebook, Instagram ou WhatsApp, quando a aplicação o permite."
+      "aideSourceAuto": "O OculoSaaS deteta sozinho se a pessoa vem do Facebook, Instagram ou WhatsApp, quando a aplicação o permite.",
+      "messageWhatsappOrdonnance": "Olá {{name}} 👋 Aqui é a {{store}}.\nRecebemos o seu pedido de óculos com receita 👓\n\nTraga a sua receita: ajudamos a escolher a armação e as lentes na loja.\n{{address}}\nPrefere passar hoje ou amanhã? De manhã ou à tarde?\nResponda aqui, esperamos por si 🙂",
+      "messageAdresse": "📍 {{address}}\n"
     }
   },
   "shared": {

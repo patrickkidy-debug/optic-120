@@ -4112,7 +4112,7 @@
       "laissezVotreNumero": "Réservez votre test en 30 secondes",
       "prenom": "Prénom *",
       "nom": "Nom",
-      "telephone": "Téléphone (WhatsApp) *",
+      "telephone": "Téléphone WhatsApp * (ex : 07 12 34 56 78)",
       "quartier": "Quartier ou ville",
       "quandVousAppeler": "Quand vous appeler ?",
       "matin": "Le matin",
@@ -4141,7 +4141,10 @@
       "etape1": "Vous laissez votre numéro",
       "etape2": "On vous appelle pour fixer l'heure",
       "etape3": "Vous passez faire votre test de vue",
-      "etape3Ordonnance": "Vous passez choisir vos lunettes"
+      "etape3Ordonnance": "Vous passez choisir vos lunettes",
+      "vraiNom": "Écrivez votre vrai prénom et nom, avec des lettres seulement (ex : Awa Koné). On vous appelle avec ce nom.",
+      "numeroIvoirien": "Numéro à 10 chiffres, ex : 07 12 34 56 78.",
+      "astuceNom": "Mettez votre vrai prénom et nom : c'est avec lui qu'on vous appelle."
     },
     "Prospects": {
       "titre": "Prospects · test de vue gratuit",
@@ -4160,7 +4163,7 @@
       "aucunProspect": "Aucun prospect ici",
       "aideVide": "Mettez le lien de la pub dans vos publicités Facebook, Instagram, TikTok ou WhatsApp : chaque personne qui laisse son numéro arrive ici.",
       "devenuClient": "Fiche client créée",
-      "messageWhatsapp": "Bonjour {{name}}, c'est {{store}}. Vous avez demandé un test de vue gratuit. Quand pouvez-vous passer au magasin ?",
+      "messageWhatsapp": "Bonjour {{name}} 👋 Ici {{store}}.\nMerci pour votre demande de test de vue gratuit !\n\n✅ Le test est gratuit et sans obligation d'achat.\n{{address}}\nVous préférez passer aujourd'hui ou demain ? Plutôt le matin ou l'après-midi ?\nRépondez simplement ici, on vous réserve votre créneau 🙂",
       "recuLe": "Reçu le {{date}}",
       "appelerLe": "Appeler {{moment}}",
       "nbAppels": "{{n}} appel(s)",
@@ -4227,7 +4230,9 @@
       "ordonnanceDe": "Ordonnance de {{name}}",
       "aideLienUnique": "Un seul lien pour toute votre pub : collez-le comme « URL du site web » dans Meta. Il marche sur Facebook, Instagram et WhatsApp.",
       "copierLeLien": "Copier le lien",
-      "aideSourceAuto": "OculoSaaS reconnaît tout seul si la personne vient de Facebook, d'Instagram ou de WhatsApp, quand l'application le permet."
+      "aideSourceAuto": "OculoSaaS reconnaît tout seul si la personne vient de Facebook, d'Instagram ou de WhatsApp, quand l'application le permet.",
+      "messageWhatsappOrdonnance": "Bonjour {{name}} 👋 Ici {{store}}.\nNous avons bien reçu votre demande pour vos lunettes sur ordonnance 👓\n\nVenez avec votre ordonnance : on vous aide à choisir la monture et les verres sur place.\n{{address}}\nVous préférez passer aujourd'hui ou demain ? Plutôt le matin ou l'après-midi ?\nRépondez simplement ici, on vous attend 🙂",
+      "messageAdresse": "📍 {{address}}\n"
     }
   },
   "shared": {

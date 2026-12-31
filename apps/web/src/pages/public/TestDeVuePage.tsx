@@ -4,6 +4,7 @@ import clsx from 'clsx';
 import { Camera, CheckCircle2, Eye, FileText, Loader2, MapPin, Phone, Trash2 } from 'lucide-react';
 import { getPublicLeadForm, sendPublicLead, type LeadFormStore } from '../../features/leads/api';
 import { apiErrorMessage } from '../../lib/api';
+import { isRealName, isValidCiPhone } from '../../lib/real-name';
 import { fileToResizedDataUrl } from '../../lib/image';
 import { tr } from '../../lib/tr';
 import { trackPixelEvent } from '../../lib/pixel';
@@ -101,6 +102,14 @@ export function TestDeVuePage() {
     setError('');
     if (!form.firstName.trim() || form.phone.replace(/\D/g, '').length < 8) {
       setError(tr('ui.TestDeVue.remplissezPrenomNumero'));
+      return;
+    }
+    if (!isRealName(form.firstName) || (form.lastName.trim() && !isRealName(form.lastName))) {
+      setError(tr('ui.TestDeVue.vraiNom'));
+      return;
+    }
+    if (!isValidCiPhone(form.phone)) {
+      setError(tr('ui.TestDeVue.numeroIvoirien'));
       return;
     }
     setSending(true);
@@ -239,6 +248,7 @@ export function TestDeVuePage() {
                 <input className={input} placeholder={tr('ui.TestDeVue.prenom')} autoComplete="given-name" value={form.firstName} onChange={set('firstName')} />
                 <input className={input} placeholder={tr('ui.TestDeVue.nom')} autoComplete="family-name" value={form.lastName} onChange={set('lastName')} />
               </div>
+              <p className="-mt-1 text-xs text-neutral-500">{tr('ui.TestDeVue.astuceNom')}</p>
               <input className={input} placeholder={tr('ui.TestDeVue.telephone')} type="tel" inputMode="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} />
               <input className={input} placeholder={tr('ui.TestDeVue.quartier')} value={form.area} onChange={set('area')} />
               <select className={input} value={form.preferredTime} onChange={set('preferredTime')}>

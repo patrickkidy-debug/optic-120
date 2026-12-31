@@ -7,6 +7,7 @@ import {
   convertLead,
   deleteLead,
   getLeadFormKey,
+  getLeadShopAddress,
   getLeadPhoto,
   leadFormUrl,
   listLeads,
@@ -98,10 +99,17 @@ export function ProspectsPage() {
     onError: (e) => toast.error(apiErrorMessage(e)),
   });
 
+  const { data: shopAddress } = useQuery({ queryKey: ['leadShopAddress'], queryFn: getLeadShopAddress, staleTime: 3_600_000 });
+
   function whatsapp(l: ShopLead) {
+    const address = shopAddress?.trim();
     openWhatsappText(
-      l.phone,
-      tr('ui.Prospects.messageWhatsapp', { name: l.firstName, store: user?.tenantName ?? '' }),
+      leadPhoneOf(l),
+      tr(l.hasPrescription ? 'ui.Prospects.messageWhatsappOrdonnance' : 'ui.Prospects.messageWhatsapp', {
+        name: l.firstName,
+        store: user?.tenantName ?? '',
+        address: address ? tr('ui.Prospects.messageAdresse', { address }) : '',
+      }),
     );
   }
 
@@ -177,7 +185,7 @@ export function ProspectsPage() {
                     <p className="truncate text-base font-semibold text-content">
                       {l.firstName} {l.lastName}
                     </p>
-                    <a href={`tel:${l.phone.replace(/[^\d+]/g, '')}`} className="text-sm font-medium text-primary">
+                    <a href={`tel:${leadPhoneOf(l).replace(/[^\d+]/g, '')}`} className="text-sm font-medium text-primary">
                       {l.phone}
                     </a>
                   </div>
@@ -213,7 +221,7 @@ export function ProspectsPage() {
                 {lastNote && <p className="mt-1.5 line-clamp-2 text-xs text-content-faint">{lastNote}</p>}
 
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a href={`tel:${l.phone.replace(/[^\d+]/g, '')}`} className="btn-primary h-9 px-3 text-sm">
+                  <a href={`tel:${leadPhoneOf(l).replace(/[^\d+]/g, '')}`} className="btn-primary h-9 px-3 text-sm">
                     <Phone className="h-4 w-4" /> {tr('ui.Prospects.appeler')}
                   </a>
                   <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => whatsapp(l)}>
@@ -453,4 +461,9 @@ function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClos
       )}
     </Modal>
   );
+}
+
+/** Numéro à composer : le format international (+225…) si connu, sinon tel que saisi. */
+function leadPhoneOf(l: ShopLead): string {
+  return l.phoneNormalized || l.phone;
 }

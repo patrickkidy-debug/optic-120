@@ -7,6 +7,8 @@ export interface ShopLead {
   firstName: string;
   lastName: string | null;
   phone: string;
+  /** Numéro au format international (+225…), pour WhatsApp et l'appel. */
+  phoneNormalized: string | null;
   area: string | null;
   preferredTime: string | null;
   message: string | null;
@@ -47,6 +49,12 @@ export async function leadsTodoCount(): Promise<{ count: number; enabled: boolea
 export async function getLeadFormKey(): Promise<string> {
   const { data } = await api.get<{ key: string }>('/leads/form');
   return data.key;
+}
+
+/** Adresse du magasin, reprise dans le message WhatsApp envoyé aux prospects. */
+export async function getLeadShopAddress(): Promise<string> {
+  const { data } = await api.get<{ location?: string }>('/leads/form');
+  return data.location ?? '';
 }
 
 export async function regenerateLeadFormKey(): Promise<string> {

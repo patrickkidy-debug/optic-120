@@ -38,9 +38,59 @@ export function leadSourceOf(raw: string | null | undefined): (typeof LEAD_SOURC
 
 const text = (max: number) => z.string().trim().max(max).optional().or(z.literal(''));
 
+/** Mots que les gens tapent à la place d'un vrai nom. */
+const FAKE_NAMES = new Set(['test', 'nom', 'prenom', 'name', 'xxx', 'xx', 'azerty', 'qwerty', 'moi', 'toi', 'jsp', 'rien', 'personne', 'anonyme', 'anonymous', 'inconnu', 'client', 'aucun', 'non', 'oui', 'ok', 'lol', 'mdr', 'hello', 'bonjour', 'salut', 'abc', 'asdf', 'null', 'undefined', 'nan', 'na']);
+
+/**
+ * Vrai prénom ou nom : des lettres (accents, tiret, apostrophe et espace permis),
+ * au moins 2 lettres et une voyelle, pas trois fois la même lettre d'affilée,
+ * pas un mot bidon. « N'Guessan », « Aya-Marie », « Kouamé » passent ; « aaa »,
+ * « 12345 », « test », « .. » ne passent pas.
+ */
+export function isRealName(raw: string | null | undefined): boolean {
+  const s = String(raw ?? '').trim().replace(/\s+/g, ' ');
+  if (s.length < 2 || s.length > 40) return false;
+  if (!/^\p{L}[\p{L}\p{M}' .’-]*$/u.test(s)) return false;
+  const letters = s.replace(/[^\p{L}]/gu, '');
+  if (letters.length < 2) return false;
+  const plain = letters.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  if (!/[aeiouy]/.test(plain)) return false;
+  if (/(.)\1\1/.test(plain)) return false;
+  return !s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[ '’.-]+/).every((w) => !w || FAKE_NAMES.has(w));
+}
+const NAME_ERROR = 'Écrivez votre vrai prénom (des lettres seulement, ex : Awa, Konan).';
+const LAST_NAME_ERROR = 'Écrivez votre vrai nom (des lettres seulement) ou laissez la case vide.';
+
+/**
+ * Numéro sans indicatif : on ajoute celui du pays du magasin (+225 en Côte
+ * d'Ivoire) pour que WhatsApp marche directement. En Côte d'Ivoire un numéro
+ * local fait 10 chiffres ; « 225… » tapé sans « + » est aussi reconnu.
+ */
+export function leadPhone(raw: string, countryCode: string | null) {
+  const cc = (countryCode ?? 'CI').toUpperCase();
+  let input = raw.trim();
+  const digits = input.replace(/\D/g, '');
+  const hasPlus = /^(\+|00)/.test(input);
+  if (cc === 'CI' && !hasPlus) {
+    if (digits.length === 13 && digits.startsWith('225')) input = `+${digits}`;
+    else if (digits.length !== 10) return { ok: false as const, error: 'Numéro ivoirien : 10 chiffres, ex. 07 12 34 56 78' };
+  }
+  const n = normalizePhone(input, cc);
+  if (!n.valid || !n.e164) return { ok: false as const, error: 'Numéro de téléphone invalide' };
+  return { ok: true as const, e164: n.e164, pretty: prettyPhone(n.e164) };
+}
+
+/** « +2250712345678 » → « +225 07 12 34 56 78 » (lisible, et WhatsApp le comprend). Autres pays : tel quel. */
+export function prettyPhone(e164: string | null | undefined): string {
+  if (!e164) return '';
+  const m = /^\+225(\d{10})$/.exec(e164);
+  if (!m) return e164;
+  return `+225 ${m[1]!.replace(/(\d{2})(?=\d)/g, '$1 ')}`;
+}
+
 const publicLeadSchema = z.object({
-  firstName: z.string().trim().min(1, 'Votre prénom est obligatoire').max(60),
-  lastName: text(60),
+  firstName: z.string().trim().min(1, 'Votre prénom est obligatoire').max(60).refine(isRealName, NAME_ERROR),
+  lastName: text(60).refine((v) => !v || isRealName(v), LAST_NAME_ERROR),
   phone: z.string().trim().min(6, 'Votre numéro est obligatoire').max(30),
   area: text(80),
   preferredTime: z.enum(PREFERRED_TIMES).optional().or(z.literal('')),
@@ -80,13 +130,13 @@ async function saveLead(
   input: z.infer<typeof publicLeadSchema>,
   source: string,
 ): Promise<{ lead: { id: string }; created: boolean }> {
-  const phone = normalizePhone(input.phone, countryCode ?? 'CI');
-  if (!phone.valid) throw badRequest('Numéro de téléphone invalide');
+  const phone = leadPhone(input.phone, countryCode);
+  if (!phone.ok) throw badRequest(phone.error);
   const existing = await db.shopLead.findFirst({ where: { phoneNormalized: phone.e164 } });
   const fields = {
-    firstName: input.firstName,
-    lastName: empty(input.lastName),
-    phone: input.phone,
+    firstName: input.firstName.trim().replace(/\s+/g, ' '),
+    lastName: empty(input.lastName?.trim().replace(/\s+/g, ' ')),
+    phone: phone.pretty,
     area: empty(input.area),
     preferredTime: empty(input.preferredTime),
     message: empty(input.message),
@@ -183,7 +233,7 @@ export async function leadsPublicRoutes(app: FastifyInstance): Promise<void> {
         eventId: input.eventId || undefined,
         eventSourceUrl: `${appOrigin}/test-de-vue/${(req.params as { key: string }).key}`,
         user: {
-          phone: normalizePhone(input.phone, t.countryCode ?? 'CI').e164,
+          phone: (() => { const p = leadPhone(input.phone, t.countryCode); return p.ok ? p.e164 : null; })(),
           ipAddress: req.ip,
           userAgent: req.headers['user-agent'],
           fbp: input.fbp || null,
@@ -283,6 +333,7 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
             { firstName: { contains: s, mode: 'insensitive' } },
             { lastName: { contains: s, mode: 'insensitive' } },
             { phone: { contains: s.replace(/\s/g, '') } },
+            ...(s.replace(/\D/g, '').length >= 3 ? [{ phoneNormalized: { contains: s.replace(/\D/g, '').replace(/^0+/, '') } }] : []),
             { area: { contains: s, mode: 'insensitive' } },
           ],
         },
@@ -309,11 +360,11 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
   /** Lien du formulaire public (créé à la première demande). */
   app.get('/form', view, async (req, reply) => {
     const tenantId = req.auth!.tenantId;
-    let t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { leadFormKey: true } });
+    let t = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { leadFormKey: true, location: true } });
     if (!t?.leadFormKey) {
-      t = await prisma.tenant.update({ where: { id: tenantId }, data: { leadFormKey: newFormKey() }, select: { leadFormKey: true } });
+      t = await prisma.tenant.update({ where: { id: tenantId }, data: { leadFormKey: newFormKey() }, select: { leadFormKey: true, location: true } });
     }
-    return reply.send({ key: t.leadFormKey });
+    return reply.send({ key: t.leadFormKey, location: t.location ?? '' });
   });
 
   /** Nouveau lien : l'ancien ne marche plus (pub arrêtée, lien abusé). */
@@ -409,7 +460,7 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
           data: {
             firstName: lead.firstName,
             lastName: lead.lastName ?? '',
-            phone: lead.phone,
+            phone: prettyPhone(lead.phoneNormalized) || lead.phone,
             address: lead.area,
             branchId: branchId ?? null,
             notes: `Prospect pub (${lead.source}${lead.campaign ? ` · ${lead.campaign}` : ''}) — test de vue gratuit`,
