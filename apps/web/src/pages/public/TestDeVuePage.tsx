@@ -6,9 +6,7 @@ import { getPublicLeadForm, sendPublicLead, type LeadFormStore } from '../../fea
 import { apiErrorMessage } from '../../lib/api';
 import { fileToResizedDataUrl } from '../../lib/image';
 import { tr } from '../../lib/tr';
-import { hasMarketingConsent } from '../../lib/consent';
 import { trackPixelEvent } from '../../lib/pixel';
-import { LEAD_PIXEL_EVENT } from '../../components/CookieBanner';
 import { Mascot } from '../../components/brand/Mascot';
 import { EyeChartScene } from '../auth/AuthScenes';
 
@@ -65,10 +63,10 @@ export function TestDeVuePage() {
         setStore(s);
         document.title = `${tr('ui.TestDeVue.titre')} · ${s.name}`;
         if (s.pixel) {
-          // Pixel OculoSaaS autorisé : bandeau cookies, puis chargement si déjà accepté.
+          // Pixel autorisé (magasins du fondateur) : chargé directement, sans bandeau
+          // cookies (choix du fondateur). La mention sous le bouton prévient le visiteur.
           window.__allowLeadPixel = true;
-          window.dispatchEvent(new Event(LEAD_PIXEL_EVENT));
-          if (hasMarketingConsent()) window.__loadMetaPixel?.();
+          window.__loadMetaPixel?.();
         }
       })
       .catch(() => setLoadError(tr('ui.TestDeVue.lienInvalide')));
@@ -106,7 +104,7 @@ export function TestDeVuePage() {
       return;
     }
     setSending(true);
-    const consent = Boolean(store?.pixel) && hasMarketingConsent();
+    const consent = Boolean(store?.pixel);
     const eventId = `lead_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const withRx = mode === 'ORDONNANCE';
     try {

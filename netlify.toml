@@ -34,6 +34,14 @@
   status = 200
   force = true
 
+# Page « test de vue » des pubs : même application, mais un HTML avec son propre
+# titre et sa propre image pour l'aperçu Facebook / WhatsApp (écrit au build par
+# vite.config.ts). DOIT rester AVANT le fallback SPA.
+[[redirects]]
+  from = "/test-de-vue/*"
+  to = "/test-de-vue.html"
+  status = 200
+
 # SPA : toutes les routes inconnues renvoient index.html (React Router gère ensuite).
 [[redirects]]
   from = "/*"

@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
+import { readFileSync, writeFileSync } from 'node:fs';
 
 /**
  * Liste des fichiers de l'application, lue par le service worker a son
@@ -27,8 +28,46 @@ function precacheManifest(): Plugin {
   };
 }
 
+/**
+ * Page publique « test de vue » (lien des pubs) : Facebook et WhatsApp lisent
+ * le HTML sans exécuter le JavaScript. Sans page dédiée, l'aperçu du lien
+ * affichait le titre et l'image d'OculoSaaS. On écrit donc une copie
+ * d'index.html avec ses propres balises, servie par Netlify sur
+ * /test-de-vue/* (voir netlify.toml).
+ */
+function testDeVuePage(): Plugin {
+  return {
+    name: 'oculo-test-de-vue-page',
+    apply: 'build',
+    closeBundle() {
+      const dist = fileURLToPath(new URL('./dist/', import.meta.url));
+      const src = readFileSync(`${dist}index.html`, 'utf8');
+      const title = 'Réserve ton test de vue gratuit';
+      const desc = "Laisse ton numéro : on t'appelle pour fixer l'heure de ton test de vue gratuit. Opticien à Daloa.";
+      const img = 'https://oculosaas.com/og-test-de-vue.jpg';
+      const out = src
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
+        .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${desc}" />`)
+        .replace(/<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />')
+        .replace(/<link rel="canonical"[^>]*\/>/, '')
+        .replace(/<meta property="og:site_name"[^>]*\/>/, '<meta property="og:site_name" content="LUNEO" />')
+        .replace(/<meta property="og:title"[^>]*\/>/, `<meta property="og:title" content="${title}" />`)
+        .replace(/<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${desc}" />`)
+        .replace(/<meta property="og:url"[^>]*\/>/, '')
+        .replace(/<meta property="og:image" [^>]*\/>/, `<meta property="og:image" content="${img}" />`)
+        .replace(/<meta\s+property="og:image:alt"[\s\S]*?\/>/, `<meta property="og:image:alt" content="${title}" />`)
+        .replace(/<meta name="twitter:title"[^>]*\/>/, `<meta name="twitter:title" content="${title}" />`)
+        .replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${desc}" />`)
+        .replace(/<meta name="twitter:image"[^>]*\/>/, `<meta name="twitter:image" content="${img}" />`)
+        .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '');
+      if (!out.includes(`content="${title}"`) || out.includes('og-image-v2.jpg')) throw new Error('test-de-vue.html : balises non remplacées');
+      writeFileSync(`${dist}test-de-vue.html`, out);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), precacheManifest()],
+  plugins: [react(), precacheManifest(), testDeVuePage()],
   // Identifiant de build (horodatage) injecté dans le client. Sert à forcer la
   // détection d'une nouvelle version du service worker à chaque déploiement
   // (l'URL /sw.js?v=<build> change → le navigateur réinstalle le SW → MAJ auto).

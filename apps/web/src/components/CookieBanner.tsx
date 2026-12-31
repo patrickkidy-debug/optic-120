@@ -21,16 +21,8 @@ export function CookieBanner() {
 
   useEffect(() => onConsentChange(() => setOpen(!IS_WEBVIEW && !getConsent())), []);
   const { pathname } = useLocation();
-  // Le formulaire « test de vue » annonce s'il utilise le pixel (après chargement).
-  const [leadPixel, setLeadPixel] = useState(() => Boolean(window.__allowLeadPixel));
-  useEffect(() => {
-    const on = () => setLeadPixel(Boolean(window.__allowLeadPixel));
-    window.addEventListener(LEAD_PIXEL_EVENT, on);
-    return () => window.removeEventListener(LEAD_PIXEL_EVENT, on);
-  }, []);
-
-  // Page publique d'un magasin : bandeau seulement si elle utilise le pixel.
-  if (!open || (pathname.startsWith('/test-de-vue/') && !leadPixel)) return null;
+  // Page publique « test de vue » d'un magasin : jamais de bandeau (choix du fondateur).
+  if (!open || pathname.startsWith('/test-de-vue/')) return null;
 
   const choose = (value: boolean) => {
     setConsent(value);
