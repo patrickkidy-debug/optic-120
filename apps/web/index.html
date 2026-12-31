@@ -149,6 +149,9 @@
       // src/lib/consent.ts. Jamais dans l'application Android (WebView).
       window.__loadMetaPixel = function () {
         if (/; wv\)/.test(navigator.userAgent) || window.fbq) return;
+        // Page publique d'un magasin (formulaire de ses pubs) : pas le pixel d'OculoSaaS.
+        // Sauf si la page l'autorise (magasins du fondateur, même compte publicitaire).
+        if (location.pathname.indexOf('/test-de-vue/') === 0 && !window.__allowLeadPixel) return;
         !function(f,b,e,v,n,t,s)
         {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
         n.callMethod.apply(n,arguments):n.queue.push(arguments)};

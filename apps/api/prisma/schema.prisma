@@ -73,6 +73,9 @@ model Tenant {
   stockItems             StockItem[]
   stockMovements         StockMovement[]
   customers              Customer[]
+  shopLeads              ShopLead[]
+  /// Clé du formulaire public « test de vue gratuit » (lien des publicités).
+  leadFormKey            String?                @unique
   prescriptions          OpticalPrescription[]
   opticalMeasurements    OpticalMeasurement[]
   frameTraces            FrameTrace[]
@@ -3003,6 +3006,45 @@ model TrackAnomaly {
 }
 
 /// Notification destinée aux utilisateurs d'un établissement (cloche du logiciel).
+/// Prospect venu d'une publicité : il a laissé son numéro sur le formulaire
+/// public « test de vue gratuit ». La commerciale l'appelle depuis OculoSaaS,
+/// puis le transforme en client quand il vient au magasin.
+model ShopLead {
+  id              String    @id @default(uuid())
+  tenantId        String
+  tenant          Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  firstName       String
+  lastName        String?
+  phone           String
+  /// Numéro E.164 : un même numéro ne crée qu'un seul prospect.
+  phoneNormalized String?
+  /// Quartier ou ville.
+  area            String?
+  /// MATIN | APRES_MIDI | SOIR
+  preferredTime   String?
+  message         String?
+  /// FACEBOOK | INSTAGRAM | TIKTOK | WHATSAPP | GOOGLE | FLYER | MANUEL | AUTRE
+  source          String    @default("AUTRE")
+  campaign        String?
+  /// NEW | NO_ANSWER | CALLBACK | APPOINTMENT | CAME | NOT_INTERESTED | CONVERTED
+  status          String    @default("NEW")
+  callCount       Int       @default(0)
+  lastCallAt      DateTime?
+  nextCallAt      DateTime?
+  appointmentAt   DateTime?
+  notes           String?
+  /// Fiche client créée à la conversion.
+  customerId      String?
+  /// Nombre de fois où le formulaire a été rempli avec ce numéro.
+  submissions     Int       @default(1)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([tenantId, phoneNormalized])
+  @@index([tenantId, status])
+  @@index([tenantId, createdAt])
+}
+
 model TenantNotification {
   id        String    @id @default(uuid())
   tenantId  String

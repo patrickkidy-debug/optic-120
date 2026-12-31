@@ -10,6 +10,8 @@ const EVENT = 'oculo:consent';
 declare global {
   interface Window {
     __loadMetaPixel?: () => void;
+    /** Formulaire « test de vue » d'un magasin du fondateur : pixel autorisé. */
+    __allowLeadPixel?: boolean;
   }
 }
 

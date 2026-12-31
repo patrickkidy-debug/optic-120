@@ -43,6 +43,8 @@ const DemoVideosPage = lazy(() => named(import('./pages/demo/DemoVideosPage'), '
 const ProductsPage = lazy(() => named(import('./pages/optique/ProductsPage'), 'ProductsPage'));
 const StockPage = lazy(() => named(import('./pages/optique/StockPage'), 'StockPage'));
 const ClientsPage = lazy(() => named(import('./pages/optique/ClientsPage'), 'ClientsPage'));
+const ProspectsPage = lazy(() => named(import('./pages/optique/ProspectsPage'), 'ProspectsPage'));
+const TestDeVuePage = lazy(() => named(import('./pages/public/TestDeVuePage'), 'TestDeVuePage'));
 const PosPage = lazy(() => named(import('./pages/optique/PosPage'), 'PosPage'));
 const SalesPage = lazy(() => named(import('./pages/optique/SalesPage'), 'SalesPage')) as LazyExoticComponent<
   ComponentType<{ kind: 'SALE' | 'QUOTE' }>
@@ -206,6 +208,8 @@ export const router = createBrowserRouter([
         ],
       },
       { path: '/track/:token', element: pub(<TrackPublicPage />) },
+      // Formulaire des publicités : « test de vue gratuit », sans compte.
+      { path: '/test-de-vue/:key', element: pub(<TestDeVuePage />) },
       // Pages légales (Google Play) : accessibles sans compte, y compris connecté.
       { path: '/confidentialite', element: pub(<PrivacyPage />) },
       { path: '/suppression-compte', element: pub(<AccountDeletionPage />) },
@@ -223,6 +227,7 @@ export const router = createBrowserRouter([
               { path: '/optique/produits', element: perm('optique.products.view', <ProductsPage />) },
               { path: '/optique/stock', element: perm('optique.stock.view', <StockPage />) },
               { path: '/optique/clients', element: perm('optique.customers.view', <ClientsPage />) },
+              { path: '/optique/prospects', element: perm('optique.customers.view', <ProspectsPage />) },
               { path: '/optique/caisse', element: perm('optique.sales.create', <PosPage />) },
               { path: '/optique/ventes', element: perm('optique.sales.view', <SalesPage kind="SALE" />) },
               { path: '/optique/devis', element: perm('optique.quotes.view', <SalesPage kind="QUOTE" />) },

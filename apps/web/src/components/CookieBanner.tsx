@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Cookie } from 'lucide-react';
 import { getConsent, onConsentChange, setConsent } from '../lib/consent';
 import { tr } from '../lib/tr';
+
+/** Envoyé par le formulaire « test de vue » quand il active le pixel. */
+export const LEAD_PIXEL_EVENT = 'oculo:lead-pixel';
 
 /** Pas de bannière dans l'application Android : aucun traceur n'y est chargé. */
 const IS_WEBVIEW = /; wv\)/.test(navigator.userAgent);
@@ -17,8 +20,17 @@ export function CookieBanner() {
   const [marketing, setMarketing] = useState(false);
 
   useEffect(() => onConsentChange(() => setOpen(!IS_WEBVIEW && !getConsent())), []);
+  const { pathname } = useLocation();
+  // Le formulaire « test de vue » annonce s'il utilise le pixel (après chargement).
+  const [leadPixel, setLeadPixel] = useState(() => Boolean(window.__allowLeadPixel));
+  useEffect(() => {
+    const on = () => setLeadPixel(Boolean(window.__allowLeadPixel));
+    window.addEventListener(LEAD_PIXEL_EVENT, on);
+    return () => window.removeEventListener(LEAD_PIXEL_EVENT, on);
+  }, []);
 
-  if (!open) return null;
+  // Page publique d'un magasin : bandeau seulement si elle utilise le pixel.
+  if (!open || (pathname.startsWith('/test-de-vue/') && !leadPixel)) return null;
 
   const choose = (value: boolean) => {
     setConsent(value);

@@ -1,0 +1,100 @@
+import axios from 'axios';
+import { api, API_URL } from '../../lib/api';
+
+/** Prospect venu d'une publicité (formulaire « test de vue gratuit »). */
+export interface ShopLead {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  phone: string;
+  area: string | null;
+  preferredTime: string | null;
+  message: string | null;
+  source: string;
+  campaign: string | null;
+  status: LeadStatus;
+  callCount: number;
+  lastCallAt: string | null;
+  nextCallAt: string | null;
+  appointmentAt: string | null;
+  notes: string | null;
+  customerId: string | null;
+  submissions: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type LeadStatus = 'NEW' | 'NO_ANSWER' | 'CALLBACK' | 'APPOINTMENT' | 'CAME' | 'NOT_INTERESTED' | 'CONVERTED';
+export type CallOutcome = 'NO_ANSWER' | 'CALLBACK' | 'APPOINTMENT' | 'NOT_INTERESTED' | 'CAME';
+
+export const LEAD_SOURCES = ['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'WHATSAPP', 'GOOGLE', 'FLYER', 'MANUEL', 'AUTRE'] as const;
+
+export async function listLeads(params: { status?: string; search?: string }): Promise<{ leads: ShopLead[]; counts: Record<string, number> }> {
+  const { data } = await api.get('/leads', { params });
+  return data;
+}
+
+/** Pastille du menu ; `enabled` = la boutique a la section (boutiques du fondateur). */
+export async function leadsTodoCount(): Promise<{ count: number; enabled: boolean }> {
+  const { data } = await api.get<{ count: number; enabled: boolean }>('/leads/todo-count');
+  return data;
+}
+
+export async function getLeadFormKey(): Promise<string> {
+  const { data } = await api.get<{ key: string }>('/leads/form');
+  return data.key;
+}
+
+export async function regenerateLeadFormKey(): Promise<string> {
+  const { data } = await api.post<{ key: string }>('/leads/form/regenerate');
+  return data.key;
+}
+
+export async function addLead(input: Record<string, string>): Promise<ShopLead> {
+  const { data } = await api.post<{ lead: ShopLead }>('/leads', input);
+  return data.lead;
+}
+
+export async function logLeadCall(
+  id: string,
+  input: { outcome: CallOutcome; nextCallAt?: string; appointmentAt?: string; note?: string },
+): Promise<ShopLead> {
+  const { data } = await api.post<{ lead: ShopLead }>(`/leads/${id}/call`, input);
+  return data.lead;
+}
+
+export async function convertLead(id: string, branchId?: string | null): Promise<{ lead: ShopLead; customerId: string }> {
+  const { data } = await api.post(`/leads/${id}/convert`, branchId ? { branchId } : {});
+  return data;
+}
+
+export async function deleteLead(id: string): Promise<void> {
+  await api.delete(`/leads/${id}`);
+}
+
+/* ----------------------------- Formulaire public ----------------------------- */
+
+export interface LeadFormStore {
+  name: string;
+  logoUrl: string | null;
+  location: string | null;
+  phone: string | null;
+  accentColor: string | null;
+  /** Pixel Meta OculoSaaS actif sur ce formulaire (magasins du fondateur). */
+  pixel?: boolean;
+}
+
+export async function getPublicLeadForm(key: string): Promise<LeadFormStore> {
+  const { data } = await axios.get<{ store: LeadFormStore }>(`${API_URL}/public/leads/${encodeURIComponent(key)}`);
+  return data.store;
+}
+
+export async function sendPublicLead(key: string, input: Record<string, string | boolean>): Promise<void> {
+  await axios.post(`${API_URL}/public/leads/${encodeURIComponent(key)}`, input);
+}
+
+/** Lien public du formulaire, avec la source de la pub pour savoir d'où vient chaque prospect. */
+export function leadFormUrl(key: string, source?: string): string {
+  const base = `${window.location.origin}/test-de-vue/${key}`;
+  return source ? `${base}?utm_source=${source.toLowerCase()}` : base;
+}

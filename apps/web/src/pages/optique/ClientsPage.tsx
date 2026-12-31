@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   BellRing,
@@ -102,6 +102,15 @@ export function ClientsPage() {
   const [importing, setImporting] = useState(false);
   const [profile, setProfile] = useState<{ id: string; tab?: ProfileTab; addRx?: boolean } | null>(null);
   const [waFor, setWaFor] = useState<DirectoryCustomer | null>(null);
+  // Lien direct vers un dossier (?client=<id>), ex. depuis un prospect devenu client.
+  const [searchParams, setSearchParams] = useSearchParams();
+  useEffect(() => {
+    const id = searchParams.get('client');
+    if (!id) return;
+    setProfile({ id });
+    searchParams.delete('client');
+    setSearchParams(searchParams, { replace: true });
+  }, [searchParams, setSearchParams]);
   const beta = useBeta();
   const [exporting, setExporting] = useState<'xlsx' | 'pdf' | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);

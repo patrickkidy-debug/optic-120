@@ -1,0 +1,437 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CalendarClock, Copy, Download, Megaphone, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react';
+import {
+  addLead,
+  convertLead,
+  deleteLead,
+  getLeadFormKey,
+  leadFormUrl,
+  listLeads,
+  logLeadCall,
+  regenerateLeadFormKey,
+  LEAD_SOURCES,
+  type CallOutcome,
+  type ShopLead,
+} from '../../features/leads/api';
+import { QrImage, qrDataUrl } from '../../features/oculotrack/ui';
+import { Badge, Button, EmptyState, Field, Modal, PageHeader, Spinner } from '../../components/ui';
+import { useToast } from '../../components/Toast';
+import { useAuthStore, usePermission } from '../../store/auth';
+import { useUIStore } from '../../store/ui';
+import { apiErrorMessage } from '../../lib/api';
+import { openWhatsappText } from '../../lib/whatsapp';
+import { formatDateTime } from '../../lib/format';
+import { tr } from '../../lib/tr';
+
+const TABS = [
+  { value: 'TODO', key: 'ongletAAppeler' },
+  { value: 'CALLBACK', key: 'ongletARappeler' },
+  { value: 'APPOINTMENT', key: 'ongletRdv' },
+  { value: 'CAME', key: 'ongletVenus' },
+  { value: 'CONVERTED', key: 'ongletClients' },
+  { value: 'NOT_INTERESTED', key: 'ongletPasInteresses' },
+  { value: '', key: 'ongletTous' },
+] as const;
+
+const STATUS_TONE: Record<string, 'info' | 'warning' | 'success' | 'danger' | 'neutral' | 'accent'> = {
+  NEW: 'info',
+  NO_ANSWER: 'warning',
+  CALLBACK: 'warning',
+  APPOINTMENT: 'accent',
+  CAME: 'success',
+  CONVERTED: 'success',
+  NOT_INTERESTED: 'neutral',
+};
+
+const statusLabel = (s: string) => tr(`ui.Prospects.statut_${s}`);
+const sourceLabel = (s: string) => tr(`ui.Prospects.source_${s}`);
+const timeLabel = (s: string | null) => (s ? tr(`ui.Prospects.moment_${s}`) : null);
+
+/**
+ * Prospects des publicités : la liste d'appels de la commerciale. Chaque
+ * personne qui remplit le formulaire « test de vue gratuit » arrive ici.
+ */
+export function ProspectsPage() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const user = useAuthStore((s) => s.user);
+  const activeBranchId = useUIStore((s) => s.activeBranchId);
+  const canCreate = usePermission('optique.customers.create');
+  const canDelete = usePermission('optique.customers.update');
+  const canRegenerate = usePermission('settings.branches.update');
+  const [tab, setTab] = useState<string>('TODO');
+  const [search, setSearch] = useState('');
+  const [calling, setCalling] = useState<ShopLead | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [showLinks, setShowLinks] = useState(false);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['leads', tab, search],
+    queryFn: () => listLeads({ status: tab || undefined, search: search || undefined }),
+  });
+  const counts = data?.counts ?? {};
+  const todoCount = (counts.NEW ?? 0) + (counts.NO_ANSWER ?? 0);
+
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: ['leads'] });
+    void qc.invalidateQueries({ queryKey: ['leadsTodo'] });
+  };
+
+  const convertMut = useMutation({
+    mutationFn: (l: ShopLead) => convertLead(l.id, activeBranchId),
+    onSuccess: (r) => {
+      refresh();
+      toast.success(tr('ui.Prospects.devenuClient'));
+      navigate(`/optique/clients?client=${r.customerId}`);
+    },
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (l: ShopLead) => deleteLead(l.id),
+    onSuccess: refresh,
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+
+  function whatsapp(l: ShopLead) {
+    openWhatsappText(
+      l.phone,
+      tr('ui.Prospects.messageWhatsapp', { name: l.firstName, store: user?.tenantName ?? '' }),
+    );
+  }
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title={tr('ui.Prospects.titre')}
+        subtitle={tr('ui.Prospects.sousTitre')}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setShowLinks(true)}>
+              <Megaphone className="h-4 w-4" /> {tr('ui.Prospects.lienDeLaPub')}
+            </Button>
+            {canCreate && (
+              <Button onClick={() => setAdding(true)}>
+                <Plus className="h-4 w-4" /> {tr('ui.Prospects.ajouter')}
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        {TABS.map((t) => {
+          const n =
+            t.value === 'TODO' ? todoCount : t.value === '' ? Object.values(counts).reduce((a, b) => a + b, 0) : counts[t.value] ?? 0;
+          return (
+            <button
+              key={t.value}
+              onClick={() => setTab(t.value)}
+              className={
+                tab === t.value
+                  ? 'rounded-full bg-content px-3 py-1.5 text-sm font-semibold text-surface'
+                  : 'rounded-full border border-line px-3 py-1.5 text-sm font-medium text-content-muted hover:text-content'
+              }
+            >
+              {tr(`ui.Prospects.${t.key}`)} {n > 0 && <span className="ml-1 opacity-70">{n}</span>}
+            </button>
+          );
+        })}
+        <div className="relative ml-auto w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-faint" />
+          <input
+            className="input pl-9"
+            placeholder={tr('ui.Prospects.rechercher')}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </div>
+
+      {isLoading ? (
+        <div className="flex justify-center py-10"><Spinner /></div>
+      ) : !data?.leads.length ? (
+        <EmptyState
+          icon={Megaphone}
+          title={tab === 'TODO' ? tr('ui.Prospects.aucunAAppeler') : tr('ui.Prospects.aucunProspect')}
+          hint={tr('ui.Prospects.aideVide')}
+          action={
+            <Button variant="outline" onClick={() => setShowLinks(true)}>
+              <Megaphone className="h-4 w-4" /> {tr('ui.Prospects.lienDeLaPub')}
+            </Button>
+          }
+        />
+      ) : (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {data.leads.map((l) => {
+            const lastNote = l.notes?.split('\n').at(-1);
+            return (
+              <div key={l.id} className="rounded-xl border border-line bg-surface p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-base font-semibold text-content">
+                      {l.firstName} {l.lastName}
+                    </p>
+                    <a href={`tel:${l.phone.replace(/[^\d+]/g, '')}`} className="text-sm font-medium text-primary">
+                      {l.phone}
+                    </a>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge tone={STATUS_TONE[l.status] ?? 'neutral'}>{statusLabel(l.status)}</Badge>
+                    <Badge tone="neutral">{sourceLabel(l.source)}</Badge>
+                  </div>
+                </div>
+
+                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-content-muted">
+                  <span>{tr('ui.Prospects.recuLe', { date: formatDateTime(l.createdAt) })}</span>
+                  {l.area && <span>{l.area}</span>}
+                  {timeLabel(l.preferredTime) && <span>{tr('ui.Prospects.appelerLe', { moment: timeLabel(l.preferredTime) })}</span>}
+                  {l.callCount > 0 && <span>{tr('ui.Prospects.nbAppels', { n: l.callCount })}</span>}
+                  {l.submissions > 1 && <span>{tr('ui.Prospects.aRedemande', { n: l.submissions })}</span>}
+                  {l.campaign && <span>{l.campaign}</span>}
+                </div>
+                {l.status === 'CALLBACK' && l.nextCallAt && (
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-warning">
+                    <CalendarClock className="h-3.5 w-3.5" /> {tr('ui.Prospects.rappelerLe', { date: formatDateTime(l.nextCallAt) })}
+                  </p>
+                )}
+                {l.status === 'APPOINTMENT' && l.appointmentAt && (
+                  <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-accent">
+                    <CalendarClock className="h-3.5 w-3.5" /> {tr('ui.Prospects.rdvLe', { date: formatDateTime(l.appointmentAt) })}
+                  </p>
+                )}
+                {lastNote && <p className="mt-1.5 line-clamp-2 text-xs text-content-faint">{lastNote}</p>}
+
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <a href={`tel:${l.phone.replace(/[^\d+]/g, '')}`} className="btn-primary h-9 px-3 text-sm">
+                    <Phone className="h-4 w-4" /> {tr('ui.Prospects.appeler')}
+                  </a>
+                  <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => whatsapp(l)}>
+                    <MessageCircle className="h-4 w-4" /> WhatsApp
+                  </Button>
+                  <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => setCalling(l)}>
+                    <PhoneCall className="h-4 w-4" /> {tr('ui.Prospects.resultatAppel')}
+                  </Button>
+                  {canCreate && l.status !== 'CONVERTED' && (
+                    <Button
+                      variant="outline"
+                      className="h-9 px-3 text-sm"
+                      loading={convertMut.isPending && convertMut.variables?.id === l.id}
+                      onClick={() => convertMut.mutate(l)}
+                    >
+                      <UserCheck className="h-4 w-4" /> {tr('ui.Prospects.creerClient')}
+                    </Button>
+                  )}
+                  {l.status === 'CONVERTED' && l.customerId && (
+                    <Button variant="ghost" className="h-9 px-3 text-sm" onClick={() => navigate(`/optique/clients?client=${l.customerId}`)}>
+                      <UserCheck className="h-4 w-4" /> {tr('ui.Prospects.voirClient')}
+                    </Button>
+                  )}
+                  {canDelete && (
+                    <button
+                      className="btn-ghost ml-auto h-9 w-9 rounded-lg p-0 text-content-faint hover:text-danger"
+                      title={tr('ui.Prospects.supprimer')}
+                      onClick={() => {
+                        if (confirm(tr('ui.Prospects.confirmerSuppression', { name: l.firstName }))) deleteMut.mutate(l);
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {calling && <CallModal lead={calling} onClose={() => setCalling(null)} onSaved={() => { setCalling(null); refresh(); }} />}
+      {adding && <AddLeadModal onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />}
+      {showLinks && <LinksModal canRegenerate={canRegenerate} onClose={() => setShowLinks(false)} />}
+    </div>
+  );
+}
+
+/** Résultat de l'appel : la commerciale note ce qui s'est passé. */
+function CallModal({ lead, onClose, onSaved }: { lead: ShopLead; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const [when, setWhen] = useState('');
+  const [note, setNote] = useState('');
+  const mut = useMutation({
+    mutationFn: () =>
+      logLeadCall(lead.id, {
+        outcome: outcome!,
+        note,
+        ...(outcome === 'CALLBACK' && when ? { nextCallAt: new Date(when).toISOString() } : {}),
+        ...(outcome === 'APPOINTMENT' && when ? { appointmentAt: new Date(when).toISOString() } : {}),
+      }),
+    onSuccess: onSaved,
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+  const needsDate = outcome === 'CALLBACK' || outcome === 'APPOINTMENT';
+  const OUTCOMES: CallOutcome[] = ['NO_ANSWER', 'CALLBACK', 'APPOINTMENT', 'NOT_INTERESTED', 'CAME'];
+
+  return (
+    <Modal open onClose={onClose} title={tr('ui.Prospects.resultatAppelDe', { name: `${lead.firstName} ${lead.lastName ?? ''}`.trim() })}>
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          {OUTCOMES.map((o) => (
+            <button
+              key={o}
+              type="button"
+              onClick={() => setOutcome(o)}
+              className={
+                outcome === o
+                  ? 'rounded-xl border-2 border-primary bg-primary-soft px-3 py-2.5 text-left text-sm font-semibold text-primary'
+                  : 'rounded-xl border border-line px-3 py-2.5 text-left text-sm font-medium text-content hover:border-primary'
+              }
+            >
+              {tr(`ui.Prospects.resultat_${o}`)}
+            </button>
+          ))}
+        </div>
+        {needsDate && (
+          <Field label={outcome === 'CALLBACK' ? tr('ui.Prospects.quandRappeler') : tr('ui.Prospects.dateRdv')}>
+            <input type="datetime-local" className="input" value={when} onChange={(e) => setWhen(e.target.value)} />
+          </Field>
+        )}
+        <Field label={tr('ui.Prospects.note')}>
+          <input className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder={tr('ui.Prospects.notePlaceholder')} />
+        </Field>
+        {lead.notes && (
+          <div className="rounded-lg bg-surface-2 p-3 text-xs text-content-muted">
+            <p className="mb-1 font-semibold text-content">{tr('ui.Prospects.historique')}</p>
+            <p className="whitespace-pre-line">{lead.notes}</p>
+          </div>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{tr('ui.Prospects.annuler')}</Button>
+          <Button disabled={!outcome || (needsDate && !when)} loading={mut.isPending} onClick={() => mut.mutate()}>
+            {tr('ui.Prospects.enregistrer')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Ajout à la main : prospect reçu par message Facebook, au téléphone… */
+function AddLeadModal({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [f, setF] = useState({ firstName: '', lastName: '', phone: '', area: '', source: 'FACEBOOK' });
+  const mut = useMutation({
+    mutationFn: () => addLead(f),
+    onSuccess: onSaved,
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((v) => ({ ...v, [k]: e.target.value }));
+  return (
+    <Modal open onClose={onClose} title={tr('ui.Prospects.ajouterUnProspect')}>
+      <div className="space-y-3">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={tr('ui.Prospects.prenom')}><input className="input" value={f.firstName} onChange={set('firstName')} /></Field>
+          <Field label={tr('ui.Prospects.nom')}><input className="input" value={f.lastName} onChange={set('lastName')} /></Field>
+          <Field label={tr('ui.Prospects.telephone')}><input className="input" type="tel" value={f.phone} onChange={set('phone')} /></Field>
+          <Field label={tr('ui.Prospects.quartier')}><input className="input" value={f.area} onChange={set('area')} /></Field>
+        </div>
+        <Field label={tr('ui.Prospects.source')}>
+          <select className="input" value={f.source} onChange={set('source')}>
+            {LEAD_SOURCES.map((s) => <option key={s} value={s}>{sourceLabel(s)}</option>)}
+          </select>
+        </Field>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={onClose}>{tr('ui.Prospects.annuler')}</Button>
+          <Button disabled={!f.firstName.trim() || !f.phone.trim()} loading={mut.isPending} onClick={() => mut.mutate()}>
+            {tr('ui.Prospects.enregistrer')}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+/** Liens à mettre dans les pubs : un par réseau, pour savoir d'où vient chaque prospect. */
+function LinksModal({ canRegenerate, onClose }: { canRegenerate: boolean; onClose: () => void }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const { data: key } = useQuery({ queryKey: ['leadFormKey'], queryFn: getLeadFormKey });
+  const regen = useMutation({
+    mutationFn: regenerateLeadFormKey,
+    onSuccess: (k) => {
+      qc.setQueryData(['leadFormKey'], k);
+      toast.success(tr('ui.Prospects.nouveauLienCree'));
+    },
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success(tr('ui.Prospects.lienCopie'));
+    } catch {
+      prompt(tr('ui.Prospects.copiezCeLien'), url);
+    }
+  };
+  async function downloadQr(url: string) {
+    const png = await qrDataUrl(url, 800);
+    const a = document.createElement('a');
+    a.href = png;
+    a.download = 'qr-test-de-vue.png';
+    a.click();
+  }
+  const SOURCES = ['FACEBOOK', 'INSTAGRAM', 'TIKTOK', 'WHATSAPP', 'GOOGLE'] as const;
+
+  return (
+    <Modal open onClose={onClose} title={tr('ui.Prospects.lienDeLaPub')} size="lg">
+      {!key ? (
+        <div className="flex justify-center py-8"><Spinner /></div>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm text-content-muted">{tr('ui.Prospects.aideLiens')}</p>
+          <div className="space-y-2">
+            {SOURCES.map((s) => {
+              const url = leadFormUrl(key, s);
+              return (
+                <div key={s} className="flex items-center gap-2 rounded-lg border border-line p-2">
+                  <span className="w-24 shrink-0 text-sm font-semibold text-content">{sourceLabel(s)}</span>
+                  <input readOnly className="input min-w-0 flex-1 py-1.5 text-xs" value={url} onFocus={(e) => e.target.select()} />
+                  <Button variant="outline" className="h-8 shrink-0 px-2.5 text-xs" onClick={() => copy(url)}>
+                    <Copy className="h-3.5 w-3.5" /> {tr('ui.Prospects.copier')}
+                  </Button>
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line p-3">
+            <QrImage value={leadFormUrl(key, 'FLYER')} size={140} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-sm font-semibold text-content">{tr('ui.Prospects.qrFlyer')}</p>
+              <p className="text-xs text-content-muted">{tr('ui.Prospects.aideQr')}</p>
+              <Button variant="outline" className="h-8 px-2.5 text-xs" onClick={() => void downloadQr(leadFormUrl(key, 'FLYER'))}>
+                <Download className="h-3.5 w-3.5" /> {tr('ui.Prospects.telechargerQr')}
+              </Button>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <a href={leadFormUrl(key)} target="_blank" rel="noreferrer" className="text-sm font-semibold text-primary underline">
+              {tr('ui.Prospects.voirLaPage')}
+            </a>
+            {canRegenerate && (
+              <Button
+                variant="ghost"
+                className="h-8 px-2.5 text-xs"
+                loading={regen.isPending}
+                onClick={() => confirm(tr('ui.Prospects.confirmerNouveauLien')) && regen.mutate()}
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> {tr('ui.Prospects.nouveauLien')}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+}

@@ -17,6 +17,7 @@ export const TENANT_MODELS = new Set<string>([
   'InventoryCount',
   'InventoryCountLine',
   'Customer',
+  'ShopLead',
   'BankAccount',
   'CustomerComment',
   'CustomerDocument',

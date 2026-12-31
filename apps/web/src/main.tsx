@@ -28,6 +28,7 @@ let lastPixelPath = router.state.location.pathname;
 router.subscribe((state) => {
   if (state.location.pathname === lastPixelPath) return;
   lastPixelPath = state.location.pathname;
+  if (lastPixelPath.startsWith('/test-de-vue/')) return;
   trackPixelPageView();
 });
 

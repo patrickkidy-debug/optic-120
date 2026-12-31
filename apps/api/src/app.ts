@@ -46,6 +46,7 @@ import { oculolabRoutes } from './modules/oculolab/oculolab.routes.js';
 import { oculorxRoutes } from './modules/oculorx/rx.routes.js';
 import { portalRoutes } from './modules/oculotrack/portal.routes.js';
 import { trackPublicRoutes } from './modules/oculotrack/public.routes.js';
+import { leadsRoutes, leadsPublicRoutes } from './modules/leads/leads.routes.js';
 import { rateLimitKey } from './lib/rate-limit-key.js';
 
 /** Horodatage de démarrage : distingue un redéploiement d'un simple réveil. */
@@ -147,6 +148,9 @@ export async function buildApp() {
   await app.register(inventoryRoutes, { prefix: '/inventory-counts' });
   await app.register(customersRoutes, { prefix: '/customers' });
   await app.register(measurementsRoutes, { prefix: '/measurements' });
+  // Prospects des publicités : liste d'appels (connecté) et formulaire public.
+  await app.register(leadsRoutes, { prefix: '/leads' });
+  await app.register(leadsPublicRoutes, { prefix: '/public/leads' });
   await app.register(salesRoutes, { prefix: '/sales' });
   await app.register(anomaliesRoutes, { prefix: '/anomalies' });
   await app.register(optiqueRoutes, { prefix: '/optique' });

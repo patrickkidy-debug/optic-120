@@ -9,6 +9,7 @@ import { Logo } from '../Logo';
 import { useAuthStore } from '../../store/auth';
 import { useUIStore } from '../../store/ui';
 import { lowStockCount, lensOverdueCount } from '../../features/optique/api';
+import { leadsTodoCount } from '../../features/leads/api';
 import { prefetchRoute } from '../../lib/routePrefetch';
 import { tr } from '../../lib/tr';
 
@@ -54,6 +55,15 @@ export function Sidebar({ collapsed = false, premium = false }: { collapsed?: bo
     refetchInterval: 60_000,
   });
 
+  // Prospects des pubs à appeler (nouveaux + rappels arrivés à l'heure).
+  const { data: leads } = useQuery({
+    queryKey: ['leadsTodo'],
+    queryFn: leadsTodoCount,
+    enabled: user?.permissions.includes('optique.customers.view') ?? false,
+    refetchInterval: 60_000,
+  });
+  const leadsCount = leads?.count;
+
   const isOperator = user?.isPlatformOperator ?? false;
   const can = (perm?: string) => !perm || isOperator || (user?.permissions.includes(perm) ?? false);
 
@@ -66,7 +76,10 @@ export function Sidebar({ collapsed = false, premium = false }: { collapsed?: bo
       <div className={clsx('flex-1', collapsed ? 'w-full space-y-3' : 'space-y-4')}>
         {NAV.map((group) => {
           const items = group.items.filter((it) =>
-            it.operatorOnly ? isOperator : it.soon || can(it.permission),
+            // Prospects : seulement sur les boutiques qui ont la section (LUNEO).
+            it.badge === 'leadsTodo' && !leads?.enabled
+              ? false
+              : it.operatorOnly ? isOperator : it.soon || can(it.permission),
           );
           if (items.length === 0) return null;
           // Menu replié : tous les groupes restent visibles, séparés d'un trait.
@@ -135,7 +148,7 @@ export function Sidebar({ collapsed = false, premium = false }: { collapsed?: bo
                             strokeWidth={premium ? 2.2 : 2}
                           />
                           {collapsed ? (
-                            ((it.badge === 'lowStock' && lowCount) || (it.badge === 'lensOverdue' && overdueCount)) ? (
+                            ((it.badge === 'lowStock' && lowCount) || (it.badge === 'lensOverdue' && overdueCount) || (it.badge === 'leadsTodo' && leadsCount)) ? (
                               <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-danger ring-2 ring-[color:rgb(var(--surface-rgb))]" />
                             ) : null
                           ) : (
@@ -145,6 +158,9 @@ export function Sidebar({ collapsed = false, premium = false }: { collapsed?: bo
                             <span className="badge bg-[color:var(--danger)]/10 text-danger text-[10px] px-1.5">
                               {lowCount}
                             </span>
+                          ) : null}
+                          {it.badge === 'leadsTodo' && leadsCount ? (
+                            <span className="badge bg-[color:var(--danger)]/10 text-danger text-[10px] px-1.5">{leadsCount}</span>
                           ) : null}
                           {it.badge === 'lensOverdue' && overdueCount ? (
                             <span
