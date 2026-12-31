@@ -247,6 +247,8 @@ export async function leadsPublicRoutes(app: FastifyInstance): Promise<void> {
   app.post('/:key', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (req, reply) => {
     const t = await tenantByKey((req.params as { key: string }).key);
     const input = publicLeadSchema.parse(req.body);
+    // « J'ai une ordonnance » : la photo est obligatoire sur la page publique.
+    if (input.hasPrescription && !input.prescriptionPhoto) throw badRequest('Ajoutez la photo de votre ordonnance.');
     // Robot : on fait comme si tout allait bien, sans rien enregistrer.
     if (input.website) return reply.status(201).send({ ok: true });
     const db = forTenant(t.id);

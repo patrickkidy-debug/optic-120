@@ -4123,10 +4123,10 @@
       "badgeGratuit": "100% grátis",
       "badgeOrdonnance": "Tem uma receita",
       "titreOrdonnance": "Os seus óculos, com receita",
-      "sousTitreOrdonnance": "Envie uma foto da receita se quiser. Ligamos para escolher a armação e as lentes.",
+      "sousTitreOrdonnance": "Fotografe a sua receita e escolha o dia. Ligamos-lhe para confirmar e depois escolhe armação e lentes na loja.",
       "choixTest": "Exame grátis",
       "choixOrdonnance": "Tenho receita",
-      "photographierOrdonnance": "Fotografar a minha receita (opcional)",
+      "photographierOrdonnance": "Fotografar a minha receita *",
       "photoAjoutee": "Foto da receita adicionada",
       "votreOrdonnance": "A sua receita",
       "changer": "Alterar",
@@ -4150,7 +4150,8 @@
       "choisissezCreneau": "Escolha o dia e a hora da sua visita à loja.",
       "creneauReserve": "📅 {{date}} às {{time}}",
       "aujourdhui": "Hoje",
-      "demain": "Amanhã"
+      "demain": "Amanhã",
+      "photoObligatoire": "Tire uma foto da sua receita antes de enviar."
     },
     "Prospects": {
       "titre": "Leads · exame grátis",

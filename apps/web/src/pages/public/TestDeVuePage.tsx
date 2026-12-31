@@ -42,7 +42,7 @@ type Mode = 'TEST' | 'ORDONNANCE';
 
 /**
  * Page publique des publicités du magasin. Deux parcours sur la même page :
- * « Test de vue gratuit » ou « J'ai déjà une ordonnance » (photo facultative).
+ * « Test de vue gratuit » ou « J'ai déjà une ordonnance » (photo obligatoire).
  * La personne arrive aussitôt dans OculoSaaS › Prospects RDV.
  */
 export function TestDeVuePage() {
@@ -115,6 +115,10 @@ export function TestDeVuePage() {
     }
     if (!isValidCiPhone(form.phone)) {
       setError(tr('ui.TestDeVue.numeroIvoirien'));
+      return;
+    }
+    if (mode === 'ORDONNANCE' && !photo) {
+      setError(tr('ui.TestDeVue.photoObligatoire'));
       return;
     }
     if (!visitDay || !visitTime) {
@@ -316,7 +320,7 @@ export function TestDeVuePage() {
                 <option value="SOIR">{tr('ui.TestDeVue.soir')}</option>
               </select>
 
-              {/* Ordonnance : photo facultative */}
+              {/* Ordonnance : photo obligatoire */}
               {isRx && (
                 <div className="rounded-2xl border-2 border-dashed border-black/15 p-3">
                   <input

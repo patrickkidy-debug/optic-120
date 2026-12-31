@@ -4123,10 +4123,10 @@
       "badgeGratuit": "100% free",
       "badgeOrdonnance": "You have a prescription",
       "titreOrdonnance": "Your glasses, from your prescription",
-      "sousTitreOrdonnance": "Send a photo of your prescription if you like. We will call you to choose your frame and lenses.",
+      "sousTitreOrdonnance": "Take a photo of your prescription and pick your day. We call you to confirm, then you choose frame and lenses in store.",
       "choixTest": "Free eye test",
       "choixOrdonnance": "I have a prescription",
-      "photographierOrdonnance": "Take a photo of my prescription (optional)",
+      "photographierOrdonnance": "Take a photo of my prescription *",
       "photoAjoutee": "Prescription photo added",
       "votreOrdonnance": "Your prescription",
       "changer": "Change",
@@ -4150,7 +4150,8 @@
       "choisissezCreneau": "Choose the day and time of your visit to the store.",
       "creneauReserve": "📅 {{date}} at {{time}}",
       "aujourdhui": "Today",
-      "demain": "Tomorrow"
+      "demain": "Tomorrow",
+      "photoObligatoire": "Take a photo of your prescription before sending."
     },
     "Prospects": {
       "titre": "Leads · free eye test",

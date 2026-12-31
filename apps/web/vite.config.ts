@@ -43,12 +43,15 @@ function testDeVuePage(): Plugin {
       const dist = fileURLToPath(new URL('./dist/', import.meta.url));
       const src = readFileSync(`${dist}index.html`, 'utf8');
       const title = 'Réserve ton test de vue gratuit';
-      const desc = "Laisse ton numéro : on t'appelle pour fixer l'heure de ton test de vue gratuit. Opticien à Daloa.";
+      const desc = 'Choisis ton jour et ton heure, on te confirme par téléphone. Test de vue gratuit chez ton opticien à Daloa.';
       const img = 'https://oculosaas.com/og-test-de-vue.jpg';
       const out = src
         .replace(/<title>[\s\S]*?<\/title>/, `<title>${title}</title>`)
         .replace(/<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${desc}" />`)
         .replace(/<meta name="robots"[^>]*\/>/, '<meta name="robots" content="noindex, follow" />')
+        .replace(/<meta\s+name="keywords"[\s\S]*?\/>/, '')
+        .replace(/<meta name="author"[^>]*\/>/, '<meta name="author" content="LUNEO" />')
+        .replace(/<meta name="apple-mobile-web-app-title"[^>]*\/>/, '<meta name="apple-mobile-web-app-title" content="LUNEO" />')
         .replace(/<link rel="canonical"[^>]*\/>/, '')
         .replace(/<meta property="og:site_name"[^>]*\/>/, '<meta property="og:site_name" content="LUNEO" />')
         .replace(/<meta property="og:title"[^>]*\/>/, `<meta property="og:title" content="${title}" />`)
@@ -60,7 +63,7 @@ function testDeVuePage(): Plugin {
         .replace(/<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${desc}" />`)
         .replace(/<meta name="twitter:image"[^>]*\/>/, `<meta name="twitter:image" content="${img}" />`)
         .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, '');
-      if (!out.includes(`content="${title}"`) || out.includes('og-image-v2.jpg')) throw new Error('test-de-vue.html : balises non remplacées');
+      if (!out.includes(`content="${title}"`) || out.includes('og-image-v2.jpg') || /logiciel|content="OculoSaaS/i.test(out)) throw new Error('test-de-vue.html : balises non remplacées');
       writeFileSync(`${dist}test-de-vue.html`, out);
     },
   };

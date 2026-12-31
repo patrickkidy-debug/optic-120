@@ -4123,10 +4123,10 @@
       "badgeGratuit": "100 % gratuit",
       "badgeOrdonnance": "Vous avez une ordonnance",
       "titreOrdonnance": "Vos lunettes, sur ordonnance",
-      "sousTitreOrdonnance": "Envoyez une photo de votre ordonnance si vous voulez. On vous appelle pour choisir votre monture et vos verres.",
+      "sousTitreOrdonnance": "Prenez votre ordonnance en photo et choisissez votre jour. On vous appelle pour confirmer, puis vous choisissez monture et verres au magasin.",
       "choixTest": "Test de vue gratuit",
       "choixOrdonnance": "J'ai une ordonnance",
-      "photographierOrdonnance": "Photographier mon ordonnance (facultatif)",
+      "photographierOrdonnance": "Photographier mon ordonnance *",
       "photoAjoutee": "Photo de l'ordonnance ajoutée",
       "votreOrdonnance": "Votre ordonnance",
       "changer": "Changer",
@@ -4150,7 +4150,8 @@
       "choisissezCreneau": "Choisissez le jour et l'heure de votre passage au magasin.",
       "creneauReserve": "📅 {{date}} à {{time}}",
       "aujourdhui": "Aujourd'hui",
-      "demain": "Demain"
+      "demain": "Demain",
+      "photoObligatoire": "Prenez votre ordonnance en photo avant d'envoyer."
     },
     "Prospects": {
       "titre": "Prospects · test de vue gratuit",
