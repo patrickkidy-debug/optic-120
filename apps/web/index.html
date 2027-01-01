@@ -160,6 +160,10 @@
         t.src=v;s=b.getElementsByTagName(e)[0];
         s.parentNode.insertBefore(t,s)}(window, document,'script',
         'https://connect.facebook.net/en_US/fbevents.js');
+        // Page « test de vue » : pas d'événements devinés par Meta (un clic sur le
+        // bouton compté « Prospect » alors que rien n'a été enregistré). Seul le
+        // vrai « Lead », envoyé après l'enregistrement, doit compter.
+        if (location.pathname.indexOf('/test-de-vue/') === 0) fbq('set', 'autoConfig', false, '1247725803989922');
         fbq('init', '1247725803989922');
         fbq('track', 'PageView');
       };
