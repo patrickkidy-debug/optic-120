@@ -123,6 +123,17 @@ export interface LeadFormStore {
 }
 
 export async function getPublicLeadForm(key: string): Promise<LeadFormStore> {
+  // Demande lancée dès le HTML de la page (voir vite.config.ts) : on la reprend.
+  const w = window as unknown as { __tdvStore?: { key: string; p: Promise<{ store: LeadFormStore }> } };
+  const early = w.__tdvStore;
+  if (early && early.key === key) {
+    w.__tdvStore = undefined;
+    try {
+      return (await early.p).store;
+    } catch {
+      /* on redemande normalement ci-dessous */
+    }
+  }
   const { data } = await axios.get<{ store: LeadFormStore }>(`${API_URL}/public/leads/${encodeURIComponent(key)}`);
   return data.store;
 }
