@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   ChevronLeft,
@@ -7,6 +7,7 @@ import {
   MessageCircle,
   Receipt,
   Search,
+  Trash2,
   Users as UsersIcon,
 } from 'lucide-react';
 import {
@@ -24,9 +25,13 @@ import {
   SUB_STATE_META,
   getConsoleTenant,
   listConsoleTenants,
+  purgeTenantBefore,
+  type PurgeBeforeResult,
   type RealSubState,
 } from '../../../features/billing/console';
 import { ContactWhatsappModal, type WhatsappContact } from './ContactWhatsappModal';
+import { useToast } from '../../../components/Toast';
+import { apiErrorMessage } from '../../../lib/api';
 
 const STATES: { id: RealSubState | 'all'; label: string }[] = [
   { id: 'all', label: 'Tous' },
@@ -358,9 +363,101 @@ export function TenantDetailModal({
               </table>
             </div>
           </section>
+
+          <PurgeBeforeSection tenantId={data.id} tenantName={data.name} />
         </div>
       )}
     </Modal>
+  );
+}
+
+/**
+ * Supprime les ventes et les clients enregistrés AVANT une date (ex. essais
+ * avant l'ouverture). Deux temps : aperçu des chiffres, puis suppression après
+ * avoir tapé SUPPRIMER. Le stock n'est pas touché.
+ */
+function PurgeBeforeSection({ tenantId, tenantName }: { tenantId: string; tenantName: string }) {
+  const toast = useToast();
+  const qc = useQueryClient();
+  const [day, setDay] = useState('2026-12-15');
+  const [preview, setPreview] = useState<PurgeBeforeResult | null>(null);
+  const [typed, setTyped] = useState('');
+  const look = useMutation({
+    mutationFn: () => purgeTenantBefore(tenantId, day, false),
+    onSuccess: (r) => { setPreview(r); setTyped(''); },
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+  const run = useMutation({
+    mutationFn: () => purgeTenantBefore(tenantId, day, true),
+    onSuccess: (r) => {
+      toast.success(`Supprimé : ${r.counts.sales} ventes et ${r.counts.customers} clients.`);
+      setPreview(null);
+      setTyped('');
+      void qc.invalidateQueries({ queryKey: ['console-tenant', tenantId] });
+    },
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+  const c = preview?.counts;
+  const nothing = c && c.sales === 0 && c.customers === 0;
+
+  return (
+    <section className="rounded-xl border border-danger/40 p-4">
+      <h4 className="mb-1 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-danger">
+        <Trash2 className="h-3.5 w-3.5" /> Nettoyer l’historique avant une date
+      </h4>
+      <p className="mb-3 text-sm text-content-muted">
+        Supprime définitivement les ventes et les clients de « {tenantName} » enregistrés avant cette date. Le stock
+        n’est pas touché. Un client qui a acheté après la date est gardé.
+      </p>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="text-sm">
+          <span className="mb-1 block text-xs text-content-faint">Avant le (exclu)</span>
+          <input
+            type="date"
+            className="input h-10"
+            value={day}
+            onChange={(e) => { setDay(e.target.value); setPreview(null); }}
+          />
+        </label>
+        <Button variant="outline" onClick={() => look.mutate()} loading={look.isPending} disabled={!day}>
+          Voir ce qui sera supprimé
+        </Button>
+      </div>
+
+      {c && (
+        <div className="mt-4 space-y-3">
+          {nothing ? (
+            <p className="text-sm text-content-muted">Rien à supprimer avant le {formatDate(`${preview!.before}T12:00:00Z`)}.</p>
+          ) : (
+            <>
+              <ul className="space-y-1 text-sm text-content">
+                <li><b>{c.sales}</b> ventes, devis et factures (et leurs <b>{c.payments}</b> paiements)
+                  {c.firstSaleAt && c.lastSaleAt ? ` — du ${formatDate(c.firstSaleAt)} au ${formatDate(c.lastSaleAt)}` : ''}</li>
+                <li><b>{c.customers}</b> clients, avec leurs <b>{c.prescriptions}</b> ordonnances</li>
+                {c.keptCustomers > 0 && (
+                  <li className="text-content-muted">{c.keptCustomers} clients créés avant la date sont gardés : ils ont acheté après.</li>
+                )}
+              </ul>
+              <p className="text-sm font-semibold text-danger">Action définitive : impossible de revenir en arrière.</p>
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="text-sm">
+                  <span className="mb-1 block text-xs text-content-faint">Tapez SUPPRIMER pour confirmer</span>
+                  <input className="input h-10" value={typed} onChange={(e) => setTyped(e.target.value)} />
+                </label>
+                <Button
+                  variant="danger"
+                  disabled={typed.trim().toUpperCase() !== 'SUPPRIMER'}
+                  loading={run.isPending}
+                  onClick={() => run.mutate()}
+                >
+                  <Trash2 className="h-4 w-4" /> Supprimer définitivement
+                </Button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 

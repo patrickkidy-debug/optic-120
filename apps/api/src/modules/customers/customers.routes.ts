@@ -6,6 +6,7 @@ import { requirePermission, assertBranchAccess } from '../../middlewares/rbac-gu
 import { notFound, badRequest, forbidden } from '../../lib/http-error.js';
 import type { FastifyRequest } from 'fastify';
 import { getOpticalSettings, addMonths } from '../../lib/optical-settings.js';
+import { linkLeadToCustomer } from '../leads/lead-automation.js';
 import {
   DIRECTORY_SEGMENTS,
   DIRECTORY_VISITS,
@@ -289,6 +290,10 @@ export async function customersRoutes(app: FastifyInstance): Promise<void> {
         deceased: input.deceased ?? false,
       },
     });
+    // Prospect de la pub avec le même numéro : il est venu au magasin.
+    void linkLeadToCustomer(req.auth!.tenantId, customer.id, { kind: 'CAME' }).catch((err) =>
+      req.log.warn({ err }, 'Prospect non relié au client'),
+    );
     return reply.status(201).send({ customer });
   });
 

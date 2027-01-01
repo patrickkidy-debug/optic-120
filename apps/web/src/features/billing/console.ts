@@ -216,6 +216,27 @@ export async function getConsoleTenant(tenantId: string) {
   return data.tenant;
 }
 
+export interface PurgeBeforeResult {
+  tenantName: string;
+  before: string;
+  executed: boolean;
+  counts: {
+    sales: number;
+    payments: number;
+    customers: number;
+    prescriptions: number;
+    keptCustomers: number;
+    firstSaleAt: string | null;
+    lastSaleAt: string | null;
+  };
+}
+
+/** Ventes + clients avant une date : aperçu (confirm=false) puis suppression. */
+export async function purgeTenantBefore(tenantId: string, before: string, confirm: boolean) {
+  const { data } = await api.post<PurgeBeforeResult>(`/platform/tenants/${tenantId}/purge-before`, { before, confirm });
+  return data;
+}
+
 /** Libellés de l'état RÉEL d'un abonnement, partagés par tous les écrans. */
 export const SUB_STATE_META: Record<
   RealSubState,

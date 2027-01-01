@@ -7,11 +7,11 @@ import { requireAuth } from '../../middlewares/auth-guard.js';
 import { requirePermission, assertBranchAccess } from '../../middlewares/rbac-guard.js';
 import { badRequest, forbidden, notFound } from '../../lib/http-error.js';
 import { normalizePhone } from '../crm/prospect.utils.js';
-import { FOUNDER_EMAILS } from '../../lib/operators.js';
 import { sendConversionEvent } from '../../lib/meta-capi.js';
 import { appOrigin } from '../../config/env.js';
 import { notifyLeadCreated } from '../push/push.service.js';
 import { logger } from '../../lib/logger.js';
+import { appendNote, leadsEnabled, maybeSendMorningSummary, todayList } from './lead-automation.js';
 
 /**
  * Prospects venus des publicités. Le magasin partage un lien public
@@ -193,23 +193,6 @@ async function saveLead(
   return { lead, created: true };
 }
 
-/**
- * Réservé à la boutique LUNEO du fondateur : un établissement nommé « LUNEO »
- * où le compte du fondateur est inscrit. Tous les comptes affectés à cette
- * boutique y ont accès (selon leur rôle) ; les autres clients d'OculoSaaS
- * n'ont ni le menu, ni le formulaire, ni le pixel.
- */
-async function leadsEnabled(tenantId: string): Promise<boolean> {
-  const n = await prisma.tenant.count({
-    where: {
-      id: tenantId,
-      name: { contains: 'luneo', mode: 'insensitive' },
-      users: { some: { email: { in: FOUNDER_EMAILS, mode: 'insensitive' } } },
-    },
-  });
-  return n > 0;
-}
-
 function newFormKey(): string {
   return randomBytes(9).toString('base64url');
 }
@@ -313,10 +296,6 @@ const patchSchema = z.object({
 const toDate = (v?: string | null) => (v ? new Date(v) : null);
 
 /** Ajoute une ligne datée aux notes du prospect (historique des appels). */
-function appendNote(notes: string | null, line: string): string {
-  const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-  return [notes, `${stamp} · ${line}`].filter(Boolean).join('\n').slice(-4000);
-}
 
 const OUTCOME_LABEL: Record<z.infer<typeof callSchema>['outcome'], string> = {
   NO_ANSWER: 'Pas de réponse',
@@ -333,6 +312,8 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
   /** Le menu demande s'il doit s'afficher : seulement sur les boutiques du fondateur. */
   app.get('/todo-count', view, async (req, reply) => {
     if (!(await leadsEnabled(req.auth!.tenantId))) return reply.send({ count: 0, enabled: false });
+    // Le serveur dormait peut-être à 8 h : le résumé du matin part à la première ouverture.
+    void maybeSendMorningSummary(req.auth!.tenantId).catch((err) => logger.warn({ err }, 'Résumé du matin non envoyé'));
     const count = await req.db!.shopLead.count({
       where: {
         OR: [
@@ -393,6 +374,11 @@ export async function leadsRoutes(app: FastifyInstance): Promise<void> {
     const leads = rows.map((r) => ({ ...r, hasPhoto: withPhoto.has(r.id) }));
     const counts = Object.fromEntries(grouped.map((g) => [g.status, g._count._all]));
     return reply.send({ leads, counts });
+  });
+
+  /** « À faire aujourd'hui » : relances prospects (sans réponse, rendez-vous manqué) et clients (lunettes prêtes, renouvellement). */
+  app.get('/today', view, async (req, reply) => {
+    return reply.send({ items: await todayList(req.db!, req.auth!.tenantId) });
   });
 
   /** Lien du formulaire public (créé à la première demande). */

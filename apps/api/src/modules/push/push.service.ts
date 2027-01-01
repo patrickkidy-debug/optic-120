@@ -119,9 +119,9 @@ async function sendTo(
 type Lang = 'fr' | 'en' | 'pt';
 
 const TEXT: Record<Lang, { sale: string; by: string; testTitle: string; testBody: string }> = {
-  fr: { sale: 'Nouvelle vente', by: 'par', testTitle: 'Notifications activées', testBody: 'Vous recevrez ici une notification à chaque vente et à chaque nouveau prospect de votre boutique.' },
-  en: { sale: 'New sale', by: 'by', testTitle: 'Notifications on', testBody: 'You will get a notification here for every sale and every new lead in your store.' },
-  pt: { sale: 'Nova venda', by: 'por', testTitle: 'Notificações ativadas', testBody: 'Vai receber aqui uma notificação a cada venda e a cada novo contacto da sua loja.' },
+  fr: { sale: 'Nouvelle vente', by: 'par', testTitle: 'Notifications activées', testBody: 'Vous recevrez ici les notifications de votre boutique : ventes (administrateurs), nouveaux prospects et programme du matin.' },
+  en: { sale: 'New sale', by: 'by', testTitle: 'Notifications on', testBody: 'You will get your store notifications here: sales (admins), new leads and the morning plan.' },
+  pt: { sale: 'Nova venda', by: 'por', testTitle: 'Notificações ativadas', testBody: 'Vai receber aqui as notificações da sua loja: vendas (administradores), novos contactos e o plano da manhã.' },
 };
 const NUMBER_LOCALE: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT' };
 
@@ -201,10 +201,7 @@ export async function notifyLeadCreated(
   lead: { id: string; name: string; phone: string; hasPrescription: boolean; visitAt: Date | null },
 ): Promise<void> {
   if (!pushEnabled()) return;
-  const admins = await prisma.user.findMany({
-    where: { tenantId, isActive: true, role: { code: { in: PUSH_ROLES } } },
-    select: { preferences: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true } } },
-  });
+  const admins = await leadTeam(tenantId);
   await Promise.all(
     admins
       .filter((a) => a.pushSubscriptions.length > 0)
@@ -223,6 +220,34 @@ export async function notifyLeadCreated(
         });
       }),
   );
+}
+
+/**
+ * Équipe des prospects : les administrateurs, et les comptes dont le rôle
+ * voit les clients (la commerciale). Les ventes restent réservées aux
+ * administrateurs.
+ */
+export const LEAD_PERMISSION = { module: 'optique.customers', action: 'view' };
+
+async function leadTeam(tenantId: string) {
+  return prisma.user.findMany({
+    where: {
+      tenantId,
+      isActive: true,
+      OR: [
+        { role: { code: { in: PUSH_ROLES } } },
+        { role: { permissions: { some: { permission: LEAD_PERMISSION } } } },
+      ],
+    },
+    select: { preferences: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true } } },
+  });
+}
+
+/** Message à toute l'équipe des prospects (résumé du matin). */
+export async function notifyLeadTeam(tenantId: string, payload: Payload): Promise<void> {
+  if (!pushEnabled()) return;
+  const team = await leadTeam(tenantId);
+  await Promise.all(team.filter((u) => u.pushSubscriptions.length > 0).map((u) => sendTo(u.pushSubscriptions, payload)));
 }
 
 /** Notification d'essai sur les appareils de l'utilisateur. */

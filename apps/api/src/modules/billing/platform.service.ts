@@ -274,6 +274,80 @@ export async function resetTenantHistoryByEmail(email: string, confirm: boolean)
   return { tenantId, tenantName: user.tenant.name, executed: true, counts: before };
 }
 
+/**
+ * Supprime les ventes et les clients d'un établissement enregistrés AVANT une
+ * date (ex. les essais avant l'ouverture). Le stock n'est jamais touché.
+ *
+ *  - Ventes (et devis, factures…) créées avant la date, avec leurs lignes et
+ *    leurs paiements.
+ *  - Clients créés avant la date qui n'ont AUCUNE vente à partir de cette
+ *    date : un client qui a acheté après est conservé.
+ *  - Ordonnances, mesures, commentaires et documents de ces clients.
+ * Détache sans supprimer : commandes de verres, réparations, prises en charge
+ * mutuelle, prospects, retours/avoirs plus récents liés à une vente supprimée.
+ *
+ * `confirm: false` : compteurs seulement, rien n'est supprimé.
+ */
+export async function purgeTenantHistoryBefore(tenantId: string, beforeDay: string, confirm: boolean) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(beforeDay)) throw badRequest('Date invalide (AAAA-MM-JJ)');
+  const before = new Date(`${beforeDay}T00:00:00.000Z`);
+  if (Number.isNaN(before.getTime())) throw badRequest('Date invalide');
+  if (before.getTime() > Date.now()) throw badRequest('La date doit être passée');
+  const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { id: true, name: true } });
+  if (!tenant) throw notFound('Établissement introuvable');
+
+  const saleWhere = { tenantId, createdAt: { lt: before } };
+  const customerWhere = {
+    tenantId,
+    createdAt: { lt: before },
+    sales: { none: { createdAt: { gte: before } } },
+  };
+
+  const [sales, payments, customers, prescriptions, firstSale, lastSale] = await Promise.all([
+    prisma.sale.count({ where: saleWhere }),
+    prisma.payment.count({ where: { tenantId, sale: { createdAt: { lt: before } } } }),
+    prisma.customer.count({ where: customerWhere }),
+    prisma.opticalPrescription.count({ where: { tenantId, customer: customerWhere } }),
+    prisma.sale.findFirst({ where: saleWhere, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+    prisma.sale.findFirst({ where: saleWhere, orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+  ]);
+  const keptCustomers = await prisma.customer.count({ where: { tenantId, createdAt: { lt: before }, sales: { some: { createdAt: { gte: before } } } } });
+  const counts = {
+    sales,
+    payments,
+    customers,
+    prescriptions,
+    keptCustomers,
+    firstSaleAt: firstSale?.createdAt ?? null,
+    lastSaleAt: lastSale?.createdAt ?? null,
+  };
+  if (!confirm) return { tenantId, tenantName: tenant.name, before: beforeDay, executed: false, counts };
+
+  await prisma.$transaction(
+    async (tx) => {
+      const saleIds = (await tx.sale.findMany({ where: saleWhere, select: { id: true } })).map((s) => s.id);
+      const customerIds = (await tx.customer.findMany({ where: customerWhere, select: { id: true } })).map((c) => c.id);
+      if (saleIds.length) {
+        await tx.sale.updateMany({ where: { tenantId, originalSaleId: { in: saleIds }, id: { notIn: saleIds } }, data: { originalSaleId: null } });
+        await tx.insuranceClaim.updateMany({ where: { tenantId, saleId: { in: saleIds } }, data: { saleId: null } });
+        await tx.rxOrder.updateMany({ where: { tenantId, saleId: { in: saleIds } }, data: { saleId: null } });
+        await tx.payment.deleteMany({ where: { tenantId, saleId: { in: saleIds } } });
+        await tx.saleItem.deleteMany({ where: { saleId: { in: saleIds } } });
+        await tx.sale.deleteMany({ where: { tenantId, id: { in: saleIds } } });
+      }
+      if (customerIds.length) {
+        await tx.lensOrder.updateMany({ where: { tenantId, customerId: { in: customerIds } }, data: { customerId: null } });
+        await tx.repair.updateMany({ where: { tenantId, customerId: { in: customerIds } }, data: { customerId: null } });
+        await tx.insuranceClaim.updateMany({ where: { tenantId, customerId: { in: customerIds } }, data: { customerId: null } });
+        await tx.shopLead.updateMany({ where: { tenantId, customerId: { in: customerIds } }, data: { customerId: null } });
+        await tx.customer.deleteMany({ where: { tenantId, id: { in: customerIds } } });
+      }
+    },
+    { timeout: 120_000 },
+  );
+  return { tenantId, tenantName: tenant.name, before: beforeDay, executed: true, counts };
+}
+
 /* ------------------------------ Notifications ------------------------------ */
 
 /**

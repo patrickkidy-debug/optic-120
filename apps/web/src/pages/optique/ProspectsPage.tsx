@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Copy, Download, FileText, Megaphone, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react';
+import { CalendarClock, CalendarX, Glasses, Sun, Copy, Download, FileText, Megaphone, MessageCircle, Phone, PhoneCall, Plus, RefreshCw, Search, Trash2, UserCheck } from 'lucide-react';
 import {
   addLead,
   convertLead,
@@ -11,23 +11,28 @@ import {
   getLeadPhoto,
   leadFormUrl,
   listLeads,
+  listLeadsToday,
   logLeadCall,
   regenerateLeadFormKey,
   LEAD_SOURCES,
   type CallOutcome,
   type ShopLead,
+  type TodayItem,
+  type TodayKind,
 } from '../../features/leads/api';
+import { notifyLensOrderClient } from '../../features/optique/api';
 import { QrImage, qrDataUrl } from '../../features/oculotrack/ui';
 import { Badge, Button, EmptyState, Field, Modal, PageHeader, Spinner } from '../../components/ui';
 import { useToast } from '../../components/Toast';
 import { useAuthStore, usePermission } from '../../store/auth';
 import { useUIStore } from '../../store/ui';
 import { apiErrorMessage } from '../../lib/api';
-import { openWhatsappText } from '../../lib/whatsapp';
+import { openWhatsappText, waStageText } from '../../lib/whatsapp';
 import { formatDateTime } from '../../lib/format';
 import { tr } from '../../lib/tr';
 
 const TABS = [
+  { value: 'TODAY', key: 'ongletAujourdhui' },
   { value: 'TODO', key: 'ongletAAppeler' },
   { value: 'CALLBACK', key: 'ongletARappeler' },
   { value: 'APPOINTMENT', key: 'ongletRdv' },
@@ -64,7 +69,8 @@ export function ProspectsPage() {
   const canCreate = usePermission('optique.customers.create');
   const canDelete = usePermission('optique.customers.update');
   const canRegenerate = usePermission('settings.branches.update');
-  const [tab, setTab] = useState<string>('TODO');
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState<string>(params.get('tab') === 'TODAY' ? 'TODAY' : 'TODO');
   const [search, setSearch] = useState('');
   const [calling, setCalling] = useState<ShopLead | null>(null);
   const [adding, setAdding] = useState(false);
@@ -72,15 +78,17 @@ export function ProspectsPage() {
   const [photoOf, setPhotoOf] = useState<ShopLead | null>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ['leads', tab, search],
-    queryFn: () => listLeads({ status: tab || undefined, search: search || undefined }),
+    queryKey: ['leads', tab === 'TODAY' ? 'TODO' : tab, search],
+    queryFn: () => listLeads({ status: (tab === 'TODAY' ? 'TODO' : tab) || undefined, search: search || undefined }),
   });
+  const { data: today = [], isLoading: todayLoading } = useQuery({ queryKey: ['leadsToday'], queryFn: listLeadsToday });
   const counts = data?.counts ?? {};
   const todoCount = (counts.NEW ?? 0) + (counts.NO_ANSWER ?? 0);
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ['leads'] });
     void qc.invalidateQueries({ queryKey: ['leadsTodo'] });
+    void qc.invalidateQueries({ queryKey: ['leadsToday'] });
   };
 
   const convertMut = useMutation({
@@ -141,7 +149,7 @@ export function ProspectsPage() {
       <div className="flex flex-wrap items-center gap-2">
         {TABS.map((t) => {
           const n =
-            t.value === 'TODO' ? todoCount : t.value === '' ? Object.values(counts).reduce((a, b) => a + b, 0) : counts[t.value] ?? 0;
+            t.value === 'TODAY' ? today.length : t.value === 'TODO' ? todoCount : t.value === '' ? Object.values(counts).reduce((a, b) => a + b, 0) : counts[t.value] ?? 0;
           return (
             <button
               key={t.value}
@@ -167,7 +175,16 @@ export function ProspectsPage() {
         </div>
       </div>
 
-      {isLoading ? (
+      {tab === 'TODAY' ? (
+        <TodayPanel
+          items={today}
+          loading={todayLoading}
+          storeName={user?.tenantName ?? ''}
+          onCall={(l) => setCalling(l)}
+          onOpenCustomer={(id) => navigate(`/optique/clients?client=${id}`)}
+          onDone={refresh}
+        />
+      ) : isLoading ? (
         <div className="flex justify-center py-10"><Spinner /></div>
       ) : !data?.leads.length ? (
         <EmptyState
@@ -283,6 +300,113 @@ export function ProspectsPage() {
       {adding && <AddLeadModal onClose={() => setAdding(false)} onSaved={() => { setAdding(false); refresh(); }} />}
       {showLinks && <LinksModal canRegenerate={canRegenerate} onClose={() => setShowLinks(false)} />}
       {photoOf && <PhotoModal lead={photoOf} onClose={() => setPhotoOf(null)} />}
+    </div>
+  );
+}
+
+const TODAY_ORDER: TodayKind[] = ['LEAD_MISSED', 'LEAD_NO_ANSWER', 'GLASSES_READY', 'RENEWAL'];
+const TODAY_ICON = { LEAD_MISSED: CalendarX, LEAD_NO_ANSWER: PhoneCall, GLASSES_READY: Glasses, RENEWAL: RefreshCw } as const;
+
+/**
+ * « À faire aujourd'hui » : ce que l'équipe doit relancer ce matin. Une ligne
+ * disparaît toute seule quand la situation change (appel noté, lunettes
+ * remises, rappel WhatsApp envoyé…).
+ */
+function TodayPanel({
+  items,
+  loading,
+  storeName,
+  onCall,
+  onOpenCustomer,
+  onDone,
+}: {
+  items: TodayItem[];
+  loading: boolean;
+  storeName: string;
+  onCall: (l: ShopLead) => void;
+  onOpenCustomer: (id: string) => void;
+  onDone: () => void;
+}) {
+  const toast = useToast();
+  const markReady = useMutation({
+    mutationFn: (id: string) => notifyLensOrderClient(id),
+    onSuccess: onDone,
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  });
+
+  if (loading) return <div className="flex justify-center py-10"><Spinner /></div>;
+  if (items.length === 0) {
+    return <EmptyState icon={Sun} title={tr('ui.Prospects.rienAujourdhui')} hint={tr('ui.Prospects.rienAujourdhuiAide')} />;
+  }
+
+  function whatsapp(it: TodayItem) {
+    const base = { client: it.firstName, etablissement: storeName };
+    let text = '';
+    if (it.kind === 'LEAD_MISSED') text = tr('ui.Prospects.messageRdvManque', { name: it.firstName, store: storeName });
+    else if (it.kind === 'LEAD_NO_ANSWER') text = tr('ui.Prospects.messageSansReponse', { name: it.firstName, store: storeName });
+    else if (it.kind === 'GLASSES_READY') text = waStageText('pickup_reminder', { ...base, numero: it.reference ?? '' });
+    else text = waStageText('renewal', base);
+    if (openWhatsappText(it.phone, text) && it.kind === 'GLASSES_READY') markReady.mutate(it.id);
+  }
+
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-content-muted">{tr('ui.Prospects.aujourdhuiAide')}</p>
+      {TODAY_ORDER.map((kind) => {
+        const rows = items.filter((i) => i.kind === kind);
+        if (rows.length === 0) return null;
+        const Icon = TODAY_ICON[kind];
+        return (
+          <section key={kind}>
+            <h3 className="mb-2 flex items-center gap-2 text-sm font-bold text-content">
+              <Icon className="h-4 w-4 text-primary" /> {tr(`ui.Prospects.today_${kind}`)}
+              <span className="rounded-full bg-surface-2 px-2 text-xs text-content-muted">{rows.length}</span>
+            </h3>
+            <div className="grid gap-2 lg:grid-cols-2">
+              {rows.map((it) => (
+                <div key={`${kind}-${it.id}`} className="rounded-xl border border-line bg-surface p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-content">{it.name || '—'}</p>
+                      {it.phone && (
+                        <a href={`tel:${it.phone.replace(/[^\d+]/g, '')}`} className="text-sm font-medium text-primary">
+                          {it.phone}
+                        </a>
+                      )}
+                    </div>
+                    {it.at && (
+                      <span className="text-xs text-content-muted">
+                        {tr(`ui.Prospects.todayDate_${kind}`, { date: formatDateTime(it.at) })}
+                        {it.reference ? ` · ${it.reference}` : ''}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {it.phone && (
+                      <a href={`tel:${it.phone.replace(/[^\d+]/g, '')}`} className="btn-primary h-9 px-3 text-sm">
+                        <Phone className="h-4 w-4" /> {tr('ui.Prospects.appeler')}
+                      </a>
+                    )}
+                    <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => whatsapp(it)}>
+                      <MessageCircle className="h-4 w-4" /> WhatsApp
+                    </Button>
+                    {it.lead && (
+                      <Button variant="outline" className="h-9 px-3 text-sm" onClick={() => onCall(it.lead!)}>
+                        <PhoneCall className="h-4 w-4" /> {tr('ui.Prospects.resultatAppel')}
+                      </Button>
+                    )}
+                    {it.customerId && (
+                      <Button variant="ghost" className="h-9 px-3 text-sm" onClick={() => onOpenCustomer(it.customerId!)}>
+                        <UserCheck className="h-4 w-4" /> {tr('ui.Prospects.voirClient')}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        );
+      })}
     </div>
   );
 }

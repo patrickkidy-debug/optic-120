@@ -624,6 +624,27 @@ export async function platformRoutes(app: FastifyInstance): Promise<void> {
     return reply.send(result);
   });
 
+  // Supprime ventes + clients d'un établissement AVANT une date (stock conservé).
+  // confirm=false : aperçu des compteurs. confirm=true : irréversible, journalisé.
+  app.post('/tenants/:id/purge-before', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const { before, confirm } = (req.body ?? {}) as { before?: string; confirm?: boolean };
+    if (!before) throw badRequest('date requise');
+    const result = await platform.purgeTenantHistoryBefore(id, before, confirm === true);
+    if (result.executed) {
+      await recordAudit({
+        tenantId: id,
+        userId: req.auth!.userId,
+        action: 'PLATFORM_TENANT_HISTORY_PURGE_BEFORE',
+        entity: 'Tenant',
+        entityId: id,
+        metadata: { before, counts: result.counts },
+        ...requestMeta(req),
+      });
+    }
+    return reply.send(result);
+  });
+
   /* ------------------------------ OculoPartners ----------------------------- */
 
   app.get('/partners', async (req, reply) => {

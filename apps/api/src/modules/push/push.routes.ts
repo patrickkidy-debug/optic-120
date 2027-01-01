@@ -3,6 +3,19 @@ import { z } from 'zod';
 import { requireAuth } from '../../middlewares/auth-guard.js';
 import { forbidden } from '../../lib/http-error.js';
 import * as push from './push.service.js';
+import { leadsEnabled } from '../leads/lead-automation.js';
+import type { FastifyRequest } from 'fastify';
+
+/**
+ * Administrateurs : ventes et prospects. Dans la boutique LUNEO, les comptes
+ * qui voient les clients (la commerciale) reçoivent aussi les prospects et le
+ * programme du matin.
+ */
+async function mayReceive(req: FastifyRequest): Promise<boolean> {
+  if (push.canPush(req.auth!.roleCode)) return true;
+  if (!req.auth!.permissions.has('optique.customers.view')) return false;
+  return leadsEnabled(req.auth!.tenantId);
+}
 
 const subscriptionSchema = z.object({
   endpoint: z.string().url().max(1000),
@@ -19,7 +32,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', requireAuth);
 
   app.get('/config', async (req, reply) => {
-    const allowed = push.canPush(req.auth!.roleCode);
+    const allowed = await mayReceive(req);
     return reply.send({
       enabled: push.pushEnabled(),
       publicKey: push.pushPublicKey(),
@@ -29,8 +42,8 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/subscribe', async (req, reply) => {
-    if (!push.canPush(req.auth!.roleCode)) {
-      throw forbidden("Seul l'administrateur reçoit les notifications de vente");
+    if (!(await mayReceive(req))) {
+      throw forbidden("Votre rôle ne reçoit pas les notifications");
     }
     const sub = subscriptionSchema.parse(req.body);
     await push.saveSubscription(req.auth!.tenantId, req.auth!.userId, sub, req.headers['user-agent']);
@@ -44,8 +57,8 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/test', async (req, reply) => {
-    if (!push.canPush(req.auth!.roleCode)) {
-      throw forbidden("Seul l'administrateur reçoit les notifications de vente");
+    if (!(await mayReceive(req))) {
+      throw forbidden("Votre rôle ne reçoit pas les notifications");
     }
     const sent = await push.sendTest(req.auth!.userId);
     return reply.send({ sent });

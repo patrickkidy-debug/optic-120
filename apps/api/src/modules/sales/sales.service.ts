@@ -25,6 +25,7 @@ import { mergeOpticalSettings, addMonths } from '../../lib/optical-settings.js';
 import { adjustStockBy, decrementStockIfAvailable } from '../../lib/stock-atomic.js';
 import { canUseWarrantyPlan, isWarrantyPlanSku, warrantyPlanProduct } from '../../lib/warranty-plan.js';
 import { CUSTOM_LENS_SKU } from '../../lib/custom-lens.js';
+import { linkLeadToCustomer } from '../leads/lead-automation.js';
 
 /** Fiches système masquées du catalogue mais vendables en caisse. */
 const SYSTEM_SKUS = [CUSTOM_LENS_SKU, WARRANTY_PLAN.lensSku, WARRANTY_PLAN.frameSku];
@@ -369,6 +370,12 @@ export async function createSale(
     void notifySaleCreated(tenantId, created.id).catch((err) =>
       logger.warn({ err }, 'Notification de vente non envoyée'),
     );
+    // Prospect de la pub avec le même numéro : il devient client.
+    if (created.customerId) {
+      void linkLeadToCustomer(tenantId, created.customerId, { kind: 'SALE', saleNumber: created.number }).catch((err) =>
+        logger.warn({ err }, 'Prospect non relié à la vente'),
+      );
+    }
   }
   return created;
 }

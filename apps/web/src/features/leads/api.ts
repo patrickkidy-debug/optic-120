@@ -40,6 +40,27 @@ export async function listLeads(params: { status?: string; search?: string }): P
   return data;
 }
 
+export type TodayKind = 'LEAD_NO_ANSWER' | 'LEAD_MISSED' | 'GLASSES_READY' | 'RENEWAL';
+
+/** Une relance de la liste « À faire aujourd'hui ». */
+export interface TodayItem {
+  kind: TodayKind;
+  /** Prospect (LEAD_*), commande (GLASSES_READY) ou client (RENEWAL). */
+  id: string;
+  customerId: string | null;
+  firstName: string;
+  name: string;
+  phone: string | null;
+  at: string | null;
+  reference: string | null;
+  lead?: ShopLead;
+}
+
+export async function listLeadsToday(): Promise<TodayItem[]> {
+  const { data } = await api.get<{ items: TodayItem[] }>('/leads/today');
+  return data.items;
+}
+
 /** Pastille du menu ; `enabled` = la boutique a la section (boutiques du fondateur). */
 export async function leadsTodoCount(): Promise<{ count: number; enabled: boolean }> {
   const { data } = await api.get<{ count: number; enabled: boolean }>('/leads/todo-count');

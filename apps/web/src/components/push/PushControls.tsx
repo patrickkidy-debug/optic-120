@@ -31,11 +31,13 @@ function laterActive(): boolean {
 }
 
 function usePushConfig() {
-  const isAdmin = useAuthStore((s) => s.user?.roleCode === 'admin' || s.user?.roleCode === 'super_admin');
+  // Le serveur décide qui reçoit : administrateurs, et dans la boutique LUNEO
+  // les comptes qui voient les clients (prospects, programme du matin).
+  const loggedIn = useAuthStore((s) => Boolean(s.user));
   return useQuery({
     queryKey: ['push-config'],
     queryFn: getPushConfig,
-    enabled: isAdmin,
+    enabled: loggedIn,
     staleTime: 5 * 60_000,
   });
 }
