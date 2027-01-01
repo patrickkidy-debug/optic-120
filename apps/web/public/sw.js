@@ -109,6 +109,12 @@ self.addEventListener('push', (event) => {
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: data.tag,
+      // Son et vibration : ceux du téléphone. Un nouveau prospect reste à
+      // l'écran jusqu'à ce qu'on le touche.
+      renotify: Boolean(data.tag),
+      requireInteraction: Boolean(data.sticky),
+      vibrate: [300, 120, 300],
+      silent: false,
       data: { url: data.url || '/dashboard' },
     }),
   );

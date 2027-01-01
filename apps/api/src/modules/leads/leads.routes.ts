@@ -10,6 +10,8 @@ import { normalizePhone } from '../crm/prospect.utils.js';
 import { FOUNDER_EMAILS } from '../../lib/operators.js';
 import { sendConversionEvent } from '../../lib/meta-capi.js';
 import { appOrigin } from '../../config/env.js';
+import { notifyLeadCreated } from '../push/push.service.js';
+import { logger } from '../../lib/logger.js';
 
 /**
  * Prospects venus des publicités. Le magasin partage un lien public
@@ -252,7 +254,7 @@ export async function leadsPublicRoutes(app: FastifyInstance): Promise<void> {
     // Robot : on fait comme si tout allait bien, sans rien enregistrer.
     if (input.website) return reply.status(201).send({ ok: true });
     const db = forTenant(t.id);
-    const { created } = await saveLead(db, t.countryCode, input, leadSourceOf(input.source));
+    const { created, lead: saved } = await saveLead(db, t.countryCode, input, leadSourceOf(input.source));
     // Signal « Prospect » à Meta (serveur), seulement avec l'accord du visiteur.
     if (created && input.consent && (await pixelAllowed(t.id))) {
       void sendConversionEvent({
@@ -280,6 +282,15 @@ export async function leadsPublicRoutes(app: FastifyInstance): Promise<void> {
           link: '/optique/prospects',
         } as never,
       });
+      // Notification sur le téléphone des administrateurs (sans attendre).
+      const p = leadPhone(input.phone, t.countryCode);
+      void notifyLeadCreated(t.id, {
+        id: saved.id,
+        name: `${input.firstName} ${input.lastName ?? ''}`.trim(),
+        phone: p.ok ? p.pretty : input.phone,
+        hasPrescription: Boolean(input.hasPrescription),
+        visitAt: input.visitDay && input.visitTime ? new Date(`${input.visitDay}T${input.visitTime}:00Z`) : null,
+      }).catch((err) => logger.warn({ err }, 'Notification prospect non envoyée'));
     }
     return reply.status(201).send({ ok: true });
   });

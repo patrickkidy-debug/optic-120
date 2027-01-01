@@ -77,6 +77,8 @@ interface Payload {
   body: string;
   url: string;
   tag: string;
+  /** Reste à l'écran jusqu'à ce qu'on la touche (nouveau prospect). */
+  sticky?: boolean;
 }
 
 /**
@@ -115,9 +117,9 @@ async function sendTo(
 type Lang = 'fr' | 'en' | 'pt';
 
 const TEXT: Record<Lang, { sale: string; by: string; testTitle: string; testBody: string }> = {
-  fr: { sale: 'Nouvelle vente', by: 'par', testTitle: 'Notifications activées', testBody: 'Vous recevrez ici une notification à chaque vente de votre boutique.' },
-  en: { sale: 'New sale', by: 'by', testTitle: 'Notifications on', testBody: 'You will get a notification here for every sale in your store.' },
-  pt: { sale: 'Nova venda', by: 'por', testTitle: 'Notificações ativadas', testBody: 'Vai receber aqui uma notificação a cada venda da sua loja.' },
+  fr: { sale: 'Nouvelle vente', by: 'par', testTitle: 'Notifications activées', testBody: 'Vous recevrez ici une notification à chaque vente et à chaque nouveau prospect de votre boutique.' },
+  en: { sale: 'New sale', by: 'by', testTitle: 'Notifications on', testBody: 'You will get a notification here for every sale and every new lead in your store.' },
+  pt: { sale: 'Nova venda', by: 'por', testTitle: 'Notificações ativadas', testBody: 'Vai receber aqui uma notificação a cada venda e a cada novo contacto da sua loja.' },
 };
 const NUMBER_LOCALE: Record<Lang, string> = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT' };
 
@@ -176,6 +178,46 @@ export async function notifySaleCreated(tenantId: string, saleId: string): Promi
           body: `${sale.branch.name} · ${t.by} ${seller} · ${sale.number}`,
           url: '/optique/ventes',
           tag: `sale-${saleId}`,
+        });
+      }),
+  );
+}
+
+const LEAD_TEXT: Record<Lang, { title: string; test: string; rx: string; visit: string }> = {
+  fr: { title: 'Nouveau prospect', test: 'veut un test de vue gratuit', rx: 'a une ordonnance', visit: 'Passage souhaité' },
+  en: { title: 'New lead', test: 'wants a free eye test', rx: 'has a prescription', visit: 'Wants to come' },
+  pt: { title: 'Novo contacto', test: 'quer um exame de vista grátis', rx: 'tem receita', visit: 'Quer passar' },
+};
+
+/**
+ * Nouveau prospect venu de la page « test de vue » : notification sur le
+ * téléphone des administrateurs (son et vibration du téléphone, reste à
+ * l'écran jusqu'à ce qu'on la touche). Ne bloque jamais l'inscription.
+ */
+export async function notifyLeadCreated(
+  tenantId: string,
+  lead: { id: string; name: string; phone: string; hasPrescription: boolean; visitAt: Date | null },
+): Promise<void> {
+  if (!pushEnabled()) return;
+  const admins = await prisma.user.findMany({
+    where: { tenantId, isActive: true, role: { code: PUSH_ROLE } },
+    select: { preferences: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true } } },
+  });
+  await Promise.all(
+    admins
+      .filter((a) => a.pushSubscriptions.length > 0)
+      .map((a) => {
+        const lang = langOf(a.preferences);
+        const t = LEAD_TEXT[lang];
+        const when = lead.visitAt
+          ? ` · ${t.visit} : ${new Intl.DateTimeFormat(NUMBER_LOCALE[lang], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Abidjan' }).format(lead.visitAt)}`
+          : '';
+        return sendTo(a.pushSubscriptions, {
+          title: `🔔 ${t.title} · ${lead.name}`,
+          body: `${lead.hasPrescription ? t.rx : t.test} · ${lead.phone}${when}`,
+          url: '/optique/prospects',
+          tag: `lead-${lead.id}`,
+          sticky: true,
         });
       }),
   );
