@@ -4151,7 +4151,10 @@
       "creneauReserve": "📅 {{date}} às {{time}}",
       "aujourdhui": "Hoje",
       "demain": "Amanhã",
-      "photoObligatoire": "Tire uma foto da sua receita antes de enviar."
+      "photoObligatoire": "Tire uma foto da sua receita antes de enviar.",
+      "notreBoutique": "A nossa loja em Daloa",
+      "facadeAlt": "Fachada da loja LUNEO em Daloa",
+      "facadeTexte": "É aqui que vem fazer o seu exame de vista."
     },
     "Prospects": {
       "titre": "Leads · exame grátis",

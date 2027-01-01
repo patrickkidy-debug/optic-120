@@ -402,6 +402,22 @@ export function TestDeVuePage() {
           </ol>
         )}
 
+        {/* La façade : on sait tout de suite où venir. */}
+        <figure className="mt-8 overflow-hidden rounded-2xl bg-white shadow-sm">
+          <img
+            src="/images/luneo-facade.jpg"
+            alt={tr('ui.TestDeVue.facadeAlt')}
+            width={960}
+            height={842}
+            loading="lazy"
+            className="h-auto w-full object-cover"
+          />
+          <figcaption className="p-4">
+            <p className="font-black">{tr('ui.TestDeVue.notreBoutique')}</p>
+            <p className="text-sm text-slate-600">{tr('ui.TestDeVue.facadeTexte')}</p>
+          </figcaption>
+        </figure>
+
         {(store.location || store.phone) && (
           <div className="mt-6 space-y-2 text-sm text-slate-700">
             {store.location && (

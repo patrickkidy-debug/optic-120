@@ -4151,7 +4151,10 @@
       "creneauReserve": "📅 {{date}} at {{time}}",
       "aujourdhui": "Today",
       "demain": "Tomorrow",
-      "photoObligatoire": "Take a photo of your prescription before sending."
+      "photoObligatoire": "Take a photo of your prescription before sending.",
+      "notreBoutique": "Our shop in Daloa",
+      "facadeAlt": "Front of the LUNEO shop in Daloa",
+      "facadeTexte": "This is where you come for your eye test."
     },
     "Prospects": {
       "titre": "Leads · free eye test",

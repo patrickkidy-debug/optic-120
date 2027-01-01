@@ -4151,7 +4151,10 @@
       "creneauReserve": "📅 {{date}} à {{time}}",
       "aujourdhui": "Aujourd'hui",
       "demain": "Demain",
-      "photoObligatoire": "Prenez votre ordonnance en photo avant d'envoyer."
+      "photoObligatoire": "Prenez votre ordonnance en photo avant d'envoyer.",
+      "notreBoutique": "Notre boutique à Daloa",
+      "facadeAlt": "Façade de la boutique LUNEO à Daloa",
+      "facadeTexte": "C'est ici que tu viens faire ton test de vue."
     },
     "Prospects": {
       "titre": "Prospects · test de vue gratuit",
