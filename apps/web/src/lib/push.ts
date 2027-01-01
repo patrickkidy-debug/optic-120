@@ -41,7 +41,9 @@ export function notificationPermission(): NotificationPermission | 'unsupported'
   return pushSupported() ? Notification.permission : 'unsupported';
 }
 
-function base64UrlToBytes(b64: string): Uint8Array<ArrayBuffer> {
+function base64UrlToBytes(key: string): Uint8Array<ArrayBuffer> {
+  // Clé nettoyée : un espace ou un retour à la ligne copié avec elle la rendrait illisible.
+  const b64 = key.replace(/[^A-Za-z0-9_+/-]/g, '');
   const pad = '='.repeat((4 - (b64.length % 4)) % 4);
   const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   const out = new Uint8Array(new ArrayBuffer(raw.length));
@@ -75,13 +77,29 @@ export async function enablePush(publicKey: string): Promise<boolean> {
   const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
   if (permission !== 'granted') return false;
   const reg = await registration();
-  if (!reg) return false;
+  if (!reg) throw new Error('service worker absent : rechargez la page');
+  const key = base64UrlToBytes(publicKey);
   let sub = await reg.pushManager.getSubscription();
+  // Ancien abonnement fait avec une autre clé serveur : on le remplace.
+  if (sub && !sameKey(sub.options.applicationServerKey, key)) {
+    await sub.unsubscribe().catch(() => undefined);
+    sub = null;
+  }
   if (!sub) {
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(publicKey) });
+    try {
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    } catch (e) {
+      throw new Error(`abonnement refusé par le navigateur : ${(e as Error).message || (e as Error).name}`);
+    }
   }
   await api.post('/push/subscribe', sub.toJSON());
   return true;
+}
+
+function sameKey(a: ArrayBuffer | null | undefined, b: Uint8Array): boolean {
+  if (!a) return true; // navigateur qui ne donne pas la clé : on garde l'abonnement
+  const x = new Uint8Array(a);
+  return x.length === b.length && x.every((v, i) => v === b[i]);
 }
 
 /** Coupe les notifications sur cet appareil. */

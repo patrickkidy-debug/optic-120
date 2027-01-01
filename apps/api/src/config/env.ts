@@ -78,8 +78,9 @@ const envSchema = z.object({
   // notification aux administrateurs de la boutique. Paire de clés « VAPID »
   // générée une fois (npx web-push generate-vapid-keys), jamais dans le code.
   // Sans ces clés, la fonction est simplement désactivée.
-  VAPID_PUBLIC_KEY: z.string().optional().default(''),
-  VAPID_PRIVATE_KEY: z.string().optional().default(''),
+  // Espaces, retours à la ligne ou guillemets collés par erreur sont retirés.
+  VAPID_PUBLIC_KEY: z.string().optional().default('').transform((s) => s.replace(/[\s"'=]/g, '')),
+  VAPID_PRIVATE_KEY: z.string().optional().default('').transform((s) => s.replace(/[\s"'=]/g, '')),
   /** Contact exigé par les services de notification : une URL ou un mailto. */
   VAPID_SUBJECT: z.string().optional().default('https://oculosaas.com'),
 

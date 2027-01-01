@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '../../lib/api';
 import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BellRing, BellOff, Send, Smartphone, X } from 'lucide-react';
@@ -82,8 +83,8 @@ export function PushPrompt() {
       } else {
         toast.info(tr('push.deniedToast'));
       }
-    } catch {
-      toast.error(tr('push.errorToast'));
+    } catch (e) {
+      toast.error(`${tr('push.errorToast')} (${pushErrorReason(e)})`);
     } finally {
       setBusy(false);
       setHidden(true);
@@ -140,8 +141,8 @@ export function PushSettingsCard() {
     setBusy(true);
     try {
       await fn();
-    } catch {
-      toast.error(tr('push.errorToast'));
+    } catch (e) {
+      toast.error(`${tr('push.errorToast')} (${pushErrorReason(e)})`);
     } finally {
       setBusy(false);
       refresh();
@@ -218,4 +219,10 @@ export function PushSettingsCard() {
       )}
     </div>
   );
+}
+
+/** Raison lisible d'un échec d'activation (serveur ou navigateur), pour pouvoir la corriger. */
+function pushErrorReason(e: unknown): string {
+  if (e instanceof Error && !('isAxiosError' in e)) return e.message || e.name;
+  return apiErrorMessage(e);
 }
