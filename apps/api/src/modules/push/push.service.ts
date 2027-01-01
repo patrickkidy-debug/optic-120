@@ -15,7 +15,9 @@ import { logger } from '../../lib/logger.js';
  */
 
 /** Seul rôle autorisé à recevoir les ventes sur son téléphone. */
-export const PUSH_ROLE = 'admin';
+/** Rôles qui reçoivent les notifications (administrateur et super administrateur). */
+export const PUSH_ROLES = ['admin', 'super_admin'];
+export const canPush = (roleCode: string | null | undefined): boolean => PUSH_ROLES.includes(String(roleCode));
 
 let configured: boolean | null = null;
 
@@ -162,7 +164,7 @@ export async function notifySaleCreated(tenantId: string, saleId: string): Promi
   if (!sale || sale.type !== 'SALE') return;
 
   const admins = await prisma.user.findMany({
-    where: { tenantId, isActive: true, role: { code: PUSH_ROLE }, id: { not: sale.cashierId } },
+    where: { tenantId, isActive: true, role: { code: { in: PUSH_ROLES } }, id: { not: sale.cashierId } },
     select: { preferences: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true } } },
   });
 
@@ -200,7 +202,7 @@ export async function notifyLeadCreated(
 ): Promise<void> {
   if (!pushEnabled()) return;
   const admins = await prisma.user.findMany({
-    where: { tenantId, isActive: true, role: { code: PUSH_ROLE } },
+    where: { tenantId, isActive: true, role: { code: { in: PUSH_ROLES } } },
     select: { preferences: true, pushSubscriptions: { select: { id: true, endpoint: true, p256dh: true, auth: true } } },
   });
   await Promise.all(

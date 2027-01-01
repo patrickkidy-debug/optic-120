@@ -19,7 +19,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   app.addHook('preHandler', requireAuth);
 
   app.get('/config', async (req, reply) => {
-    const allowed = req.auth!.roleCode === push.PUSH_ROLE;
+    const allowed = push.canPush(req.auth!.roleCode);
     return reply.send({
       enabled: push.pushEnabled(),
       publicKey: push.pushPublicKey(),
@@ -29,7 +29,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/subscribe', async (req, reply) => {
-    if (req.auth!.roleCode !== push.PUSH_ROLE) {
+    if (!push.canPush(req.auth!.roleCode)) {
       throw forbidden("Seul l'administrateur reçoit les notifications de vente");
     }
     const sub = subscriptionSchema.parse(req.body);
@@ -44,7 +44,7 @@ export async function pushRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.post('/test', async (req, reply) => {
-    if (req.auth!.roleCode !== push.PUSH_ROLE) {
+    if (!push.canPush(req.auth!.roleCode)) {
       throw forbidden("Seul l'administrateur reçoit les notifications de vente");
     }
     const sent = await push.sendTest(req.auth!.userId);

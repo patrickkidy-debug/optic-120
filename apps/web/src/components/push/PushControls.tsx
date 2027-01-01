@@ -30,7 +30,7 @@ function laterActive(): boolean {
 }
 
 function usePushConfig() {
-  const isAdmin = useAuthStore((s) => s.user?.roleCode === 'admin');
+  const isAdmin = useAuthStore((s) => s.user?.roleCode === 'admin' || s.user?.roleCode === 'super_admin');
   return useQuery({
     queryKey: ['push-config'],
     queryFn: getPushConfig,
