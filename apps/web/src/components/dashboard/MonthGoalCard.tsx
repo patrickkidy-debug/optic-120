@@ -57,19 +57,19 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
 
     // Rythme : moyenne des jours d'ouverture déjà terminés (hors aujourd'hui).
     const avg = beforeW > 0 ? (achieved - today) / beforeW : null;
-    const projection =
-      avg === null ? null : achieved - today + Math.max(today, avg * todayW) + avg * afterW;
+    // Projection unique, calculée par le serveur (prévision sur l'encaissé).
+    const fc = mt.forecast;
+    const projection = sameMonth ? fc.projection : achieved;
     const expectedShare = (beforeW + todayW / 2) / totalW;
     const expectedPct = expectedShare * 100;
 
-    // Date estimée d'atteinte si le rythme tient.
+    // Date estimée d'atteinte si la prévision se réalise.
     let etaDay: number | null = null;
-    if (avg && avg > 0 && achieved < target) {
-      let cum = achieved - today + Math.max(today, avg * todayW);
-      if (cum >= target) etaDay = todayIdx + 1;
-      for (let i = todayIdx + 1; i < days && etaDay === null; i++) {
-        cum += avg * weights[i];
-        if (cum >= target) etaDay = i + 1;
+    if (sameMonth && fc.expected.length && achieved < target) {
+      let cum = achieved - today;
+      for (let k = 0; k < fc.expected.length && etaDay === null; k++) {
+        cum += fc.expected[k];
+        if (cum >= target) etaDay = todayIdx + k + 1;
       }
     }
 
@@ -92,11 +92,10 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
       if (i <= todayIdx) cumReal.push(rt);
     }
     const cumProj: number[] = [];
-    if (avg !== null && sameMonth) {
-      let p = achieved - today + Math.max(today, avg * todayW);
-      cumProj.push(p);
-      for (let i = todayIdx + 1; i < days; i++) {
-        p += avg * weights[i];
+    if (sameMonth && fc.expected.length) {
+      let p = achieved - today;
+      for (const e of fc.expected) {
+        p += e;
         cumProj.push(p);
       }
     }
@@ -165,6 +164,21 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
   const prev = mt.previous;
   const prevPct = prev.target > 0 ? Math.round((prev.achieved / prev.target) * 100) : null;
 
+  // Chance d'atteindre l'objectif d'après la prévision.
+  const chance =
+    calc.goal === 'reached' || projPct === null
+      ? null
+      : projPct >= 100
+        ? 'likely'
+        : projPct >= 85
+          ? 'possible'
+          : 'hard';
+  const fc = mt.forecast;
+  const bestDay =
+    fc.bestWeekday !== null
+      ? new Date(2027, 0, 3 + fc.bestWeekday.weekday).toLocaleDateString(lang, { weekday: 'long' })
+      : null;
+
   return (
     <div
       className="mt-6 card card-sticker p-5"
@@ -173,7 +187,7 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="flex items-center gap-2 font-display font-bold text-content">
           <Target className="h-4 w-4 text-primary" aria-hidden="true" />
-          {t('monthGoal.title', { month: monthLabel(mt.month, lang) })}
+          {t('monthGoal.titleForecast', { month: monthLabel(mt.month, lang) })}
         </h3>
         <div className="flex items-center gap-2">
           {target > 0 && <Badge tone={badge.tone}>{badge.label}</Badge>}
@@ -265,7 +279,11 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
               icon={Rocket}
               label={t('monthGoal.projection')}
               value={calc.projection === null ? '—' : formatCurrency(Math.round(calc.projection))}
-              hint={projPct !== null ? t('monthGoal.projectionPct', { pct: projPct }) : t('monthGoal.paceSoon')}
+              hint={
+                projPct !== null
+                  ? `${t('monthGoal.projectionPct', { pct: projPct })}${chance ? ` · ${t(`monthGoal.chance_${chance}`)}` : ''}`
+                  : t('monthGoal.paceSoon')
+              }
             />
             <Tile
               icon={History}
@@ -283,8 +301,61 @@ export function MonthGoalCard({ mt, canEdit }: { mt: MonthTarget; canEdit: boole
             target={target}
           />
 
-          {tip && <p className="mt-3 text-xs text-content-muted">💡 {tip}</p>}
-          <p className="mt-1 text-[11px] text-content-faint">{t('monthGoal.footnote')}</p>
+          {fc.next7.length > 0 && calc.goal !== 'reached' && (
+            <div className="mt-4">
+              <p className="mb-1.5 text-xs font-semibold text-content">{t('monthGoal.next7Title')}</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-content-faint">
+                      <th className="py-1 pr-2 font-medium">{t('monthGoal.colDay')}</th>
+                      <th className="py-1 pr-2 text-right font-medium">{t('monthGoal.colExpected')}</th>
+                      <th className="py-1 text-right font-medium">{t('monthGoal.colNeeded')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {fc.next7.map((d, k) => {
+                      const [yy, mm, dd] = d.date.split('-').map(Number);
+                      const label = new Date(yy, mm - 1, dd).toLocaleDateString(lang, {
+                        weekday: 'short',
+                        day: 'numeric',
+                      });
+                      const short = d.expected < d.needed;
+                      if (k > 0 && d.expected === 0 && d.needed === 0) {
+                        return (
+                          <tr key={d.date} className="border-t border-content/10 text-content-faint">
+                            <td className="py-1.5 pr-2 capitalize">{label}</td>
+                            <td colSpan={2} className="py-1.5 text-right">{t('monthGoal.closed')}</td>
+                          </tr>
+                        );
+                      }
+                      return (
+                        <tr key={d.date} className="border-t border-content/10">
+                          <td className="py-1.5 pr-2 capitalize text-content">
+                            {k === 0 ? t('monthGoal.todayShort') : label}
+                          </td>
+                          <td className="py-1.5 pr-2 text-right text-content-muted">{formatCurrency(d.expected)}</td>
+                          <td className={clsx('py-1.5 text-right font-semibold', short ? 'text-warning' : 'text-success')}>
+                            {formatCurrency(d.needed)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {bestDay && calc.goal !== 'reached' && (
+            <p className="mt-3 text-xs text-content-muted">
+              📅 {t('monthGoal.bestDay', { day: bestDay, amount: formatCurrency(fc.bestWeekday!.avg) })}
+            </p>
+          )}
+          {tip && <p className="mt-2 text-xs text-content-muted">💡 {tip}</p>}
+          <p className="mt-1 text-[11px] text-content-faint">
+            {t(`monthGoal.method_${fc.method}`)} {t('monthGoal.footnote')}
+          </p>
         </>
       )}
     </div>

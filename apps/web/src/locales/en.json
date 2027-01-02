@@ -6787,6 +6787,20 @@
       "Offer a second pair or sun lenses: the average basket makes the difference.",
       "A happy customer brings others: ask them to tell people about the shop."
     ],
-    "footnote": "Based on gross revenue collected (payments + insurance share), all shops, before expenses. Sunday closed, Saturday counted as half a day."
+    "footnote": "Based on gross revenue collected (payments + insurance share), all shops, before expenses. Sunday closed, Saturday counted as half a day.",
+    "titleForecast": "Target and forecast · {{month}}",
+    "chance_likely": "target likely",
+    "chance_possible": "target possible",
+    "chance_hard": "target hard",
+    "next7Title": "Plan for the next 7 days",
+    "colDay": "Day",
+    "colExpected": "Expected",
+    "colNeeded": "Needed for target",
+    "todayShort": "Today",
+    "bestDay": "Your best day is {{day}} (about {{amount}} collected on average): prepare follow-ups the day before.",
+    "method_weekday": "Forecast: average of each weekday over the last 8 weeks, adjusted for the recent trend.",
+    "method_simple": "Forecast: average of this month's opening days (about 4 weeks of collections are needed for a finer forecast).",
+    "method_none": "The forecast starts after the month's first opening day.",
+    "closed": "Closed"
   }
 }

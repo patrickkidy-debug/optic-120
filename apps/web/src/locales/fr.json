@@ -6787,6 +6787,20 @@
       "Proposez une deuxième paire ou des verres solaires : le panier moyen fait la différence.",
       "Un client content en amène d'autres : demandez-lui de parler de la boutique autour de lui."
     ],
-    "footnote": "Calculé sur le chiffre d'affaires brut encaissé (paiements + part assurance), tous magasins, avant dépenses. Dimanche fermé, samedi compté comme une demi-journée."
+    "footnote": "Calculé sur le chiffre d'affaires brut encaissé (paiements + part assurance), tous magasins, avant dépenses. Dimanche fermé, samedi compté comme une demi-journée.",
+    "titleForecast": "Objectif et prévision · {{month}}",
+    "chance_likely": "objectif probable",
+    "chance_possible": "objectif possible",
+    "chance_hard": "objectif difficile",
+    "next7Title": "Plan des 7 prochains jours",
+    "colDay": "Jour",
+    "colExpected": "Attendu",
+    "colNeeded": "À faire pour l'objectif",
+    "todayShort": "Aujourd'hui",
+    "bestDay": "Votre meilleur jour est le {{day}} (environ {{amount}} encaissés en moyenne) : préparez les relances la veille.",
+    "method_weekday": "Prévision : moyenne de chaque jour de la semaine sur les 8 dernières semaines, ajustée de la tendance récente.",
+    "method_simple": "Prévision : moyenne des jours d'ouverture du mois (il faut environ 4 semaines d'encaissements pour une prévision plus fine).",
+    "method_none": "La prévision démarre après le premier jour d'ouverture du mois.",
+    "closed": "Fermé"
   }
 }

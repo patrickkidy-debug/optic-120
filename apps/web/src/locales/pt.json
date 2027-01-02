@@ -6787,6 +6787,20 @@
       "Proponha um segundo par ou lentes solares: o cesto médio faz a diferença.",
       "Um cliente satisfeito traz outros: peça-lhe para falar da loja."
     ],
-    "footnote": "Calculado sobre a faturação bruta recebida (pagamentos + parte do seguro), todas as lojas, antes das despesas. Domingo fechado, sábado contado como meio dia."
+    "footnote": "Calculado sobre a faturação bruta recebida (pagamentos + parte do seguro), todas as lojas, antes das despesas. Domingo fechado, sábado contado como meio dia.",
+    "titleForecast": "Objetivo e previsão · {{month}}",
+    "chance_likely": "objetivo provável",
+    "chance_possible": "objetivo possível",
+    "chance_hard": "objetivo difícil",
+    "next7Title": "Plano dos próximos 7 dias",
+    "colDay": "Dia",
+    "colExpected": "Esperado",
+    "colNeeded": "Necessário para o objetivo",
+    "todayShort": "Hoje",
+    "bestDay": "O seu melhor dia é {{day}} (cerca de {{amount}} recebidos em média): prepare os contactos na véspera.",
+    "method_weekday": "Previsão: média de cada dia da semana nas últimas 8 semanas, ajustada pela tendência recente.",
+    "method_simple": "Previsão: média dos dias de abertura do mês (são precisas cerca de 4 semanas de recebimentos para uma previsão mais fina).",
+    "method_none": "A previsão começa após o primeiro dia de abertura do mês.",
+    "closed": "Fechado"
   }
 }

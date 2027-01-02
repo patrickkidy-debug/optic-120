@@ -324,6 +324,112 @@ function targetFor(settings: { monthlyTargets?: Record<string, number>; monthlyR
   return typeof own === 'number' ? own : (settings.monthlyRevenueTarget ?? 0);
 }
 
+/** Jour d'ouverture : lundi–vendredi = 1, samedi = ½, dimanche = fermé. */
+function openingWeight(d: Date): number {
+  const w = d.getDay();
+  return w === 0 ? 0 : w === 6 ? 0.5 : 1;
+}
+
+export type ForecastMethod = 'weekday' | 'simple' | 'none';
+
+/**
+ * Prévision de l'encaissé jusqu'à la fin du mois (argent réellement rentré,
+ * même définition que l'objectif).
+ * - « weekday » dès qu'il y a assez d'historique (≥ 28 jours depuis le premier
+ *   encaissement et ≥ 12 jours avec encaissement) : moyenne par jour de la
+ *   semaine sur les 8 dernières semaines, ajustée de la tendance récente
+ *   (14 derniers jours vs la période, bornée entre −20 % et +25 %).
+ * - « simple » sinon : moyenne des jours d'ouverture déjà terminés du mois.
+ * - « none » : aucun jour d'ouverture terminé avec encaissement ce mois-ci.
+ */
+export function cashForecast(
+  history: Map<string, number>,
+  monthStart: Date,
+  byDay: number[],
+  target: number,
+) {
+  const now = new Date();
+  const y = monthStart.getFullYear();
+  const m = monthStart.getMonth();
+  const days = byDay.length;
+  const todayIdx = now.getDate() - 1;
+  const todayCash = byDay[todayIdx] ?? 0;
+  const achieved = byDay.reduce((a, b) => a + b, 0);
+  const key = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+
+  // Historique jour par jour jusqu'à hier (90 jours).
+  const hist: { d: Date; v: number }[] = [];
+  for (let i = 90; i >= 1; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    hist.push({ d, v: history.get(key(d)) ?? 0 });
+  }
+  const firstActive = hist.findIndex((h) => h.v > 0);
+  const windowStart = firstActive < 0 ? hist.length : Math.max(firstActive, hist.length - 56);
+  const win = hist.slice(windowStart);
+  const activeDays = win.filter((h) => h.v > 0).length;
+
+  let method: ForecastMethod = 'none';
+  let expectFor: (d: Date) => number = () => 0;
+  let bestWeekday: { weekday: number; avg: number } | null = null;
+
+  if (win.length >= 28 && activeDays >= 12) {
+    method = 'weekday';
+    const sum = Array(7).fill(0);
+    const cnt = Array(7).fill(0);
+    for (const h of win) {
+      sum[h.d.getDay()] += h.v;
+      cnt[h.d.getDay()] += 1;
+    }
+    const wdAvg = sum.map((s, i) => (cnt[i] ? s / cnt[i] : 0));
+    const mean = win.reduce((a, h) => a + h.v, 0) / win.length;
+    const recent = win.slice(-14);
+    const recentMean = recent.reduce((a, h) => a + h.v, 0) / (recent.length || 1);
+    const trend = mean > 0 ? Math.min(1.25, Math.max(0.8, recentMean / mean)) : 1;
+    expectFor = (d) => wdAvg[d.getDay()] * trend;
+    let bi = 1;
+    for (let i = 0; i < 7; i++) if (wdAvg[i] > wdAvg[bi]) bi = i;
+    if (wdAvg[bi] > 0) bestWeekday = { weekday: bi, avg: Math.round(wdAvg[bi]) };
+  } else {
+    let w = 0;
+    for (let i = 0; i < todayIdx; i++) w += openingWeight(new Date(y, m, i + 1));
+    // Jours terminés sans aucun encaissement (ex. 1er janvier férié) : pas de
+    // prévision plutôt qu'une projection à zéro décourageante.
+    if (w > 0 && achieved - todayCash > 0) {
+      method = 'simple';
+      const avg = (achieved - todayCash) / w;
+      expectFor = (d) => avg * openingWeight(d);
+    }
+  }
+
+  if (method === 'none') {
+    return { method, projection: null, expected: [] as number[], next7: [], bestWeekday };
+  }
+
+  // Attendu du jour jusqu'à la fin du mois (aujourd'hui : au moins ce qui est déjà rentré).
+  const expected: number[] = [];
+  for (let i = todayIdx; i < days; i++) {
+    const e = expectFor(new Date(y, m, i + 1));
+    expected.push(Math.round(i === todayIdx ? Math.max(todayCash, e) : e));
+  }
+  const projection = achieved - todayCash + expected.reduce((a, b) => a + b, 0);
+
+  // 7 prochains jours du mois : attendu, et part de l'objectif restant à faire
+  // répartie selon le profil des jours (un samedi pèse moins qu'un mardi).
+  const raw = expected.map((_, k) => expectFor(new Date(y, m, todayIdx + k + 1)));
+  const weights = raw.some((v) => v > 0)
+    ? raw
+    : expected.map((_, k) => openingWeight(new Date(y, m, todayIdx + k + 1)));
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  const base = Math.max(0, target - (achieved - todayCash));
+  const next7 = expected.slice(0, 7).map((e, k) => ({
+    date: monthKey(monthStart) + '-' + String(todayIdx + k + 1).padStart(2, '0'),
+    expected: e,
+    needed: totalW > 0 ? Math.round((base * weights[k]) / totalW) : 0,
+  }));
+
+  return { method, projection: Math.round(projection), expected, next7, bestWeekday };
+}
+
 /**
  * Objectif du mois, tous magasins confondus : CA BRUT encaissé (paiements du
  * mois + part assurance des ventes du mois, avant dépenses), détaillé jour par
@@ -341,13 +447,19 @@ export async function getMonthTarget(tenantId: string) {
   const daysInMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
   const saleBase = { tenantId, type: SaleType.SALE, status: { in: PAID_LIKE } };
 
+  // 90 jours d'historique (prévision) couvrant aussi le mois en cours.
+  const histStart = new Date();
+  histStart.setHours(0, 0, 0, 0);
+  histStart.setDate(histStart.getDate() - 90);
+  const from = histStart < monthStart ? histStart : monthStart;
+
   const [payments, insured, prevPaid, prevIns] = await Promise.all([
     prisma.payment.findMany({
-      where: paymentWhere(tenantId, undefined, monthStart),
+      where: paymentWhere(tenantId, undefined, from),
       select: { amount: true, createdAt: true },
     }),
     prisma.sale.findMany({
-      where: { ...saleBase, createdAt: { gte: monthStart }, insuranceAmount: { gt: 0 } },
+      where: { ...saleBase, createdAt: { gte: from }, insuranceAmount: { gt: 0 } },
       select: { insuranceAmount: true, createdAt: true },
     }),
     prisma.payment.aggregate({ where: paymentWhere(tenantId, undefined, prevStart, monthStart), _sum: { amount: true } }),
@@ -358,18 +470,26 @@ export async function getMonthTarget(tenantId: string) {
   ]);
 
   const byDay = Array.from({ length: daysInMonth }, () => 0);
-  for (const p of payments) byDay[p.createdAt.getDate() - 1] += Number(p.amount);
-  for (const s of insured) byDay[s.createdAt.getDate() - 1] += Number(s.insuranceAmount ?? 0);
+  const history = new Map<string, number>();
+  const add = (at: Date, v: number) => {
+    const k = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+    history.set(k, (history.get(k) ?? 0) + v);
+    if (at >= monthStart && at < next) byDay[at.getDate() - 1] += v;
+  };
+  for (const p of payments) add(p.createdAt, Number(p.amount));
+  for (const s of insured) add(s.createdAt, Number(s.insuranceAmount ?? 0));
   const achieved = byDay.reduce((a, b) => a + b, 0);
   const today = byDay[new Date().getDate() - 1] ?? 0;
   const prevTarget = targetFor(settings, prevKey);
+  const target = targetFor(settings, key);
 
   return {
     month: key,
-    target: targetFor(settings, key),
+    target,
     achieved,
     today,
     byDay,
+    forecast: cashForecast(history, monthStart, byDay, target),
     nextMonth: nextKey,
     nextTarget: targetFor(settings, nextKey),
     previous: {

@@ -18,7 +18,11 @@ const CHART_OPTIONS: ChartOptions<'line'> = {
   },
 };
 
-export function ForecastPanel() {
+/**
+ * stockOnly : la prévision du CA est déjà dans la carte « Objectif et
+ * prévision » ; seules les ruptures de stock à venir restent affichées ici.
+ */
+export function ForecastPanel({ stockOnly = false }: { stockOnly?: boolean } = {}) {
   const { t } = useTranslation();
   const branchId = useUIStore((s) => s.activeBranchId);
   const { data, isLoading } = useQuery({
@@ -28,6 +32,28 @@ export function ForecastPanel() {
   });
 
   const up = (data?.trendPct ?? 0) >= 0;
+
+  if (stockOnly) {
+    if (!data || data.stockRisks.length === 0) return null;
+    return (
+      <div className="mt-6 card p-5">
+        <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-danger">
+          <PackageX className="h-4 w-4" /> {tr('ui.ForecastPanel.rupturesDeStockAVenir')}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {data.stockRisks.map((r) => (
+            <span
+              key={r.product}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-surface-2 px-2.5 py-1 text-xs text-content"
+            >
+              {r.product}
+              <b className={r.daysLeft <= 7 ? 'text-danger' : 'text-accent'}>~{r.daysLeft} j</b>
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   const labels = data ? [...data.history.map((d) => d.date.slice(5)), ...data.forecast.map((d) => d.date.slice(5))] : [];
   const lastHist = data && data.history.length ? data.history[data.history.length - 1].revenue : 0;

@@ -850,6 +850,16 @@ export interface MonthTarget {
   today: number;
   /** Encaissé jour par jour (index 0 = le 1er du mois). */
   byDay: number[];
+  /** Prévision de l'encaissé jusqu'à la fin du mois. */
+  forecast: {
+    method: 'weekday' | 'simple' | 'none';
+    projection: number | null;
+    /** Attendu jour par jour, d'aujourd'hui à la fin du mois. */
+    expected: number[];
+    next7: { date: string; expected: number; needed: number }[];
+    /** 0 = dimanche … 6 = samedi. */
+    bestWeekday: { weekday: number; avg: number } | null;
+  };
   nextMonth: string;
   nextTarget: number;
   previous: { month: string; target: number; achieved: number };
