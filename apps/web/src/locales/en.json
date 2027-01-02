@@ -1166,7 +1166,8 @@
     "eyeOgTitle": "Left-eye lens",
     "eyeNone": "No eye",
     "eyeSplit": "OD + OS",
-    "eyeSplitTitle": "One right-eye line and one left-eye line instead of quantity 2"
+    "eyeSplitTitle": "One right-eye line and one left-eye line instead of quantity 2",
+    "searching": "Searching…"
   },
   "shell": {
     "search": "Search...",

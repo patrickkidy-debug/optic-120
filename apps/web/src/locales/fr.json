@@ -1166,7 +1166,8 @@
     "eyeOgTitle": "Verre de l'œil gauche",
     "eyeNone": "Sans œil",
     "eyeSplit": "OD + OG",
-    "eyeSplitTitle": "Une ligne OD et une ligne OG au lieu d'une quantité 2"
+    "eyeSplitTitle": "Une ligne OD et une ligne OG au lieu d'une quantité 2",
+    "searching": "Recherche…"
   },
   "shell": {
     "search": "Rechercher...",

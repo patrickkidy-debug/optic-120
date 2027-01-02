@@ -1166,7 +1166,8 @@
     "eyeOgTitle": "Lente do olho esquerdo",
     "eyeNone": "Sem olho",
     "eyeSplit": "OD + OE",
-    "eyeSplitTitle": "Uma linha OD e uma linha OE em vez de quantidade 2"
+    "eyeSplitTitle": "Uma linha OD e uma linha OE em vez de quantidade 2",
+    "searching": "A pesquisar…"
   },
   "shell": {
     "search": "Pesquisar...",

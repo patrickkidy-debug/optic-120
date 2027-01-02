@@ -66,13 +66,18 @@ export async function customersRoutes(app: FastifyInstance): Promise<void> {
 
   app.get('/', { preHandler: requirePermission('optique.customers.view') }, async (req, reply) => {
     const q = req.query as { search?: string; branchId?: string };
-    const search = q.search
+    // Chaque mot doit se retrouver dans le prénom, le nom ou le téléphone :
+    // « aminata bah » trouve Aminata Bah, « 0707 » trouve +225 0707…
+    const words = (q.search ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 5);
+    const search = words.length
       ? {
-          OR: [
-            { firstName: { contains: q.search, mode: 'insensitive' as const } },
-            { lastName: { contains: q.search, mode: 'insensitive' as const } },
-            { phone: { contains: q.search } },
-          ],
+          AND: words.map((w) => ({
+            OR: [
+              { firstName: { contains: w, mode: 'insensitive' as const } },
+              { lastName: { contains: w, mode: 'insensitive' as const } },
+              { phone: { contains: w.replace(/[\s.-]/g, '') } },
+            ],
+          })),
         }
       : {};
     const where = { AND: [search, customerScope(req, q.branchId)] };

@@ -16,7 +16,7 @@ import {
   type LensTreatmentKey,
   type LensPricing,
 } from '@oculo/shared-types';
-import { listCustomers, createCustomer, ensureLensProduct, type Customer } from './api';
+import { listCustomers, getCustomer, createCustomer, ensureLensProduct, type Customer } from './api';
 import { useUIStore } from '../../store/ui';
 import { Button, Modal, Field } from '../../components/ui';
 import { NumberInput } from '../../components/NumberInput';
@@ -214,21 +214,36 @@ export function CustomerSearch({
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
   const branchId = useUIStore((st) => st.activeBranchId);
+  // Recherche faite par le serveur dans TOUT le fichier clients (la liste sans
+  // recherche ne contient que les 100 derniers clients créés).
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    const h = setTimeout(() => setTerm(q.trim()), 250);
+    return () => clearTimeout(h);
+  }, [q]);
   // La clé porte le magasin : sans lui, changer de magasin resservirait le
   // fichier clients du précédent depuis le cache.
-  const { data: customers } = useQuery({
-    queryKey: ['customers', branchId],
-    queryFn: () => listCustomers(undefined, branchId ?? undefined),
+  const { data: customers, isFetching } = useQuery({
+    queryKey: ['customers', branchId, term],
+    queryFn: () => listCustomers(term || undefined, branchId ?? undefined),
+    placeholderData: (prev) => prev,
   });
-  const selected = customers?.find((c) => c.id === value) ?? null;
+  // Client choisi gardé en mémoire : il peut ne pas figurer dans la liste.
+  const [picked, setPicked] = useState<Customer | null>(null);
+  const inList = customers?.find((c) => c.id === value) ?? null;
+  const { data: loaded } = useQuery({
+    queryKey: ['customer', value],
+    queryFn: () => getCustomer(value!),
+    enabled: Boolean(value) && picked?.id !== value && !inList,
+    staleTime: 60_000,
+  });
+  const selected: Pick<Customer, 'id' | 'firstName' | 'lastName' | 'phone'> | null = !value
+    ? null
+    : picked?.id === value
+      ? picked
+      : inList ?? (loaded && loaded.id === value ? loaded : null);
 
-  const filtered = (customers ?? [])
-    .filter((c) => {
-      const s = q.trim().toLowerCase();
-      if (!s) return true;
-      return `${c.firstName} ${c.lastName}`.toLowerCase().includes(s) || (c.phone ?? '').includes(s);
-    })
-    .slice(0, 8);
+  const filtered = (customers ?? []).slice(0, 12);
 
   if (selected) {
     return (
@@ -265,13 +280,16 @@ export function CustomerSearch({
       {open && (
         <div className="absolute z-20 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border bg-surface shadow-card-lg">
           {filtered.length === 0 ? (
-            <p className="px-3 py-2 text-xs text-content-faint">{t('saleTools.noCustomer')}</p>
+            <p className="px-3 py-2 text-xs text-content-faint">
+              {isFetching ? t('saleTools.searching') : t('saleTools.noCustomer')}
+            </p>
           ) : (
             filtered.map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={() => {
+                  setPicked(c);
                   onChange(c.id, c);
                   setOpen(false);
                   setQ('');
@@ -302,6 +320,7 @@ export function CustomerSearch({
           onClose={() => setCreating(false)}
           onCreated={(c) => {
             qc.invalidateQueries({ queryKey: ['customers'] });
+            setPicked(c);
             onChange(c.id, c);
             setCreating(false);
           }}
