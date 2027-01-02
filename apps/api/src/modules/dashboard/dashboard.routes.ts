@@ -3,7 +3,16 @@ import { requireAuth } from '../../middlewares/auth-guard.js';
 import { requirePermission, assertBranchAccess, isUnrestricted } from '../../middlewares/rbac-guard.js';
 import { prisma } from '../../lib/prisma.js';
 import { FOUNDER_EMAILS } from '../../lib/operators.js';
-import { getDashboard, getAdminDashboard, getSeries, getActivity, type DashboardRange } from './dashboard.service.js';
+import { z } from 'zod';
+import { getOpticalSettings } from '../../lib/optical-settings.js';
+import {
+  getDashboard,
+  getAdminDashboard,
+  getSeries,
+  getActivity,
+  getMonthTarget,
+  type DashboardRange,
+} from './dashboard.service.js';
 import { getForecast } from './forecast.service.js';
 
 async function canSeeGrossRevenue(req: FastifyRequest): Promise<boolean> {
@@ -27,11 +36,41 @@ export async function dashboardRoutes(app: FastifyInstance): Promise<void> {
     const data = await getDashboard(req.auth!.tenantId, branchId);
     // CA brut du mois (avant dépenses) : réservé au fondateur et, dans ses
     // propres établissements, aux rôles ayant accès aux rapports financiers.
-    if (!(await canSeeGrossRevenue(req))) {
+    const seesGross = await canSeeGrossRevenue(req);
+    if (!seesGross) {
       delete (data as { monthRevenueGross?: number }).monthRevenueGross;
       delete (data as { monthExpenses?: number }).monthExpenses;
     }
-    return reply.send({ dashboard: data });
+    // Objectif du mois (CA brut, tous magasins) : mêmes personnes que le CA brut.
+    const monthTarget = seesGross ? await getMonthTarget(req.auth!.tenantId) : null;
+    const canEditTarget = isUnrestricted(req) || req.auth!.permissions.has('settings.branches.update');
+    return reply.send({
+      dashboard: {
+        ...data,
+        ...(monthTarget && (monthTarget.target > 0 || canEditTarget) ? { monthTarget, canEditTarget } : {}),
+      },
+    });
+  });
+
+  // Fixe l'objectif de CA d'un mois précis (0 = retour à l'objectif par défaut).
+  const targetBody = z.object({
+    month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+    amount: z.number().min(0).max(10_000_000_000),
+  });
+  app.put('/monthly-target', { preHandler: requirePermission('settings.branches.update') }, async (req, reply) => {
+    const { month, amount } = targetBody.parse(req.body);
+    const tenantId = req.auth!.tenantId;
+    const current = await getOpticalSettings(tenantId);
+    const monthlyTargets = { ...(current.monthlyTargets ?? {}) };
+    if (amount > 0) monthlyTargets[month] = Math.round(amount);
+    else delete monthlyTargets[month];
+    const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { opticalSettings: true } });
+    const stored = (tenant?.opticalSettings ?? {}) as Record<string, unknown>;
+    await prisma.tenant.update({
+      where: { id: tenantId },
+      data: { opticalSettings: { ...stored, monthlyTargets } },
+    });
+    return reply.send({ monthTarget: await getMonthTarget(tenantId) });
   });
 
   const RANGES: DashboardRange[] = ['7d', '30d', '3m', '12m'];

@@ -1365,6 +1365,13 @@ export const opticalSettingsSchema = z.object({
   /** Objectif de chiffre d'affaires mensuel affiché sur le tableau de bord (0 = masqué). */
   monthlyRevenueTarget: z.number().min(0).max(10_000_000_000).default(0),
   /**
+   * Objectifs de chiffre d'affaires mois par mois (clé « AAAA-MM »). Prioritaires
+   * sur monthlyRevenueTarget, qui reste l'objectif par défaut des autres mois.
+   */
+  monthlyTargets: z
+    .record(z.string().regex(/^\d{4}-\d{2}$/), z.number().min(0).max(10_000_000_000))
+    .default({}),
+  /**
    * Convention de cylindre des ordonnances : telles que saisies, ou transposées
    * automatiquement en cylindre positif / négatif (enregistrement et documents).
    */
@@ -1387,6 +1394,7 @@ export const DEFAULT_OPTICAL_SETTINGS: OpticalSettings = {
   defaultWarrantyMonths: 12,
   loyaltyPointValue: 25,
   monthlyRevenueTarget: 0,
+  monthlyTargets: {},
   cylinderConvention: 'AS_ENTERED',
   splitLensEyes: false,
   extraTaxes: [],

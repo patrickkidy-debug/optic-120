@@ -313,6 +313,73 @@ export async function getDashboard(tenantId: string, branchId?: string) {
   };
 }
 
+/** Clé « AAAA-MM » d'un mois (heure du serveur, comme startOfMonth). */
+export function monthKey(d: Date = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** Objectif du mois : mois par mois s'il est fixé, sinon l'objectif par défaut. */
+function targetFor(settings: { monthlyTargets?: Record<string, number>; monthlyRevenueTarget?: number }, key: string): number {
+  const own = settings.monthlyTargets?.[key];
+  return typeof own === 'number' ? own : (settings.monthlyRevenueTarget ?? 0);
+}
+
+/**
+ * Objectif du mois, tous magasins confondus : CA BRUT encaissé (paiements du
+ * mois + part assurance des ventes du mois, avant dépenses), détaillé jour par
+ * jour pour la courbe, avec l'objectif du mois suivant et le bilan du mois
+ * précédent. Même définition du CA que monthRevenueGross.
+ */
+export async function getMonthTarget(tenantId: string) {
+  const settings = await getOpticalSettings(tenantId);
+  const monthStart = startOfMonth();
+  const prevStart = startOfPrevMonth();
+  const next = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 1);
+  const key = monthKey(monthStart);
+  const prevKey = monthKey(prevStart);
+  const nextKey = monthKey(next);
+  const daysInMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0).getDate();
+  const saleBase = { tenantId, type: SaleType.SALE, status: { in: PAID_LIKE } };
+
+  const [payments, insured, prevPaid, prevIns] = await Promise.all([
+    prisma.payment.findMany({
+      where: paymentWhere(tenantId, undefined, monthStart),
+      select: { amount: true, createdAt: true },
+    }),
+    prisma.sale.findMany({
+      where: { ...saleBase, createdAt: { gte: monthStart }, insuranceAmount: { gt: 0 } },
+      select: { insuranceAmount: true, createdAt: true },
+    }),
+    prisma.payment.aggregate({ where: paymentWhere(tenantId, undefined, prevStart, monthStart), _sum: { amount: true } }),
+    prisma.sale.aggregate({
+      where: { ...saleBase, createdAt: { gte: prevStart, lt: monthStart } },
+      _sum: { insuranceAmount: true },
+    }),
+  ]);
+
+  const byDay = Array.from({ length: daysInMonth }, () => 0);
+  for (const p of payments) byDay[p.createdAt.getDate() - 1] += Number(p.amount);
+  for (const s of insured) byDay[s.createdAt.getDate() - 1] += Number(s.insuranceAmount ?? 0);
+  const achieved = byDay.reduce((a, b) => a + b, 0);
+  const today = byDay[new Date().getDate() - 1] ?? 0;
+  const prevTarget = targetFor(settings, prevKey);
+
+  return {
+    month: key,
+    target: targetFor(settings, key),
+    achieved,
+    today,
+    byDay,
+    nextMonth: nextKey,
+    nextTarget: targetFor(settings, nextKey),
+    previous: {
+      month: prevKey,
+      target: prevTarget,
+      achieved: Number(prevPaid._sum.amount ?? 0) + Number(prevIns._sum.insuranceAmount ?? 0),
+    },
+  };
+}
+
 export type DashboardRange = '7d' | '30d' | '3m' | '12m';
 type Granularity = 'day' | 'week' | 'month';
 

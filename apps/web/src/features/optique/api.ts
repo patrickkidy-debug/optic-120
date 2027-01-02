@@ -835,6 +835,29 @@ export interface DashboardData {
   prevMonthToDateRevenue?: number;
   /** Objectif de CA mensuel fixé dans les réglages (0 = masqué). */
   monthlyTarget?: number;
+  /** Objectif du mois suivi sur le CA brut encaissé (absent si non autorisé). */
+  monthTarget?: MonthTarget;
+  /** Peut modifier les objectifs mensuels. */
+  canEditTarget?: boolean;
+}
+
+export interface MonthTarget {
+  /** « AAAA-MM ». */
+  month: string;
+  target: number;
+  /** CA brut encaissé du mois (encaissements + part assurance). */
+  achieved: number;
+  today: number;
+  /** Encaissé jour par jour (index 0 = le 1er du mois). */
+  byDay: number[];
+  nextMonth: string;
+  nextTarget: number;
+  previous: { month: string; target: number; achieved: number };
+}
+
+export async function setMonthlyTarget(month: string, amount: number): Promise<MonthTarget> {
+  const { data } = await api.put<{ monthTarget: MonthTarget }>('/dashboard/monthly-target', { month, amount });
+  return data.monthTarget;
 }
 
 export async function getDashboard(branchId?: string): Promise<DashboardData> {

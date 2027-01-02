@@ -60,6 +60,7 @@ import { RenewalsWidget } from '../components/dashboard/RenewalsWidget';
 import { InsuranceWidget } from '../components/dashboard/InsuranceWidget';
 import { AlertsToday } from '../components/dashboard/AlertsToday';
 import { StoreSetupCard } from '../components/dashboard/StoreSetupCard';
+import { MonthGoalCard } from '../components/dashboard/MonthGoalCard';
 import { tr } from '../lib/tr';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Tooltip, Filler);
@@ -621,7 +622,9 @@ export function DashboardPage() {
 
       {/* Objectif mensuel de CA (réglages du cabinet) : barre de progression
           et rythme attendu au prorata du mois écoulé. Masqué si aucun objectif. */}
-      {(data.monthlyTarget ?? 0) > 0 && (
+      {data.monthTarget ? (
+        <MonthGoalCard mt={data.monthTarget} canEdit={!!data.canEditTarget} />
+      ) : (data.monthlyTarget ?? 0) > 0 && (
         <MonthTargetCard revenue={data.monthRevenue ?? 0} target={data.monthlyTarget ?? 0} />
       )}
 
